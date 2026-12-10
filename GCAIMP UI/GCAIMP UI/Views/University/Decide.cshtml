@@ -1,0 +1,59 @@
+@model GCAIMP_UI.ViewModels.DecisionVm
+@{
+    ViewData["Title"] = "University decision";
+    var d = (GCAIMP_UI.ViewModels.InitiativeDetailsVm)ViewBag.Details;
+    ViewData["DecisionAction"] = "Decide";
+    ViewData["DecisionTitle"] = "University-level decision";
+    ViewData["DecisionNote"] = "The decision becomes the initiative's status. Returned for Revision lets the instructor change it and send it to the dean again. The submitter is notified.";
+    ViewData["CancelUrl"] = Url.Action("Escalated");
+    string D(DateOnly x) => x.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+}
+<a asp-action="Escalated" class="back-link">← Back to Escalated items</a>
+<section class="summary" aria-label="Initiative summary">
+    <div class="summary-main">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <h2 class="section-title" style="font-size: 1.6rem">@d.Title</h2>
+            <span class="pill @(d.Status == "Escalated" ? "pill-info" : "pill-wait")">@d.Status</span>
+        </div>
+        <div class="summary-sub">Submitted by @d.Submitter · @d.Faculty</div>
+        <div class="chips">
+            <span class="chip">Initiative #@d.InitiativeId</span>
+            <span class="chip">Offering @d.Course</span>
+            <span class="chip">Registered @D(d.RegistrationDate)</span>
+            <span class="chip">Deadline @(d.Deadline is null ? "-" : D(d.Deadline.Value))</span>
+        </div>
+    </div>
+</section>
+<div class="cols mb-4">
+    <section class="panel" aria-labelledby="id-h">
+        <h2 id="id-h" class="section-title mb-3">The initiative</h2>
+        <dl class="info">
+            <dt>Description</dt><dd style="white-space: pre-line">@(d.Description ?? "-")</dd>
+            <dt>Motivation</dt><dd style="white-space: pre-line">@(d.Motivation ?? "-")</dd>
+        </dl>
+    </section>
+    <section class="panel" aria-labelledby="ih-h">
+        <h2 id="ih-h" class="section-title mb-3">Approval history</h2>
+        @if (d.History.Count == 0)
+        {
+            <p class="empty">No decision recorded yet.</p>
+        }
+        else
+        {
+            <ul class="activity">
+                @foreach (var h in d.History)
+                {
+                    <li>
+                        <span class="dot" aria-hidden="true"></span>
+                        <div>
+                            <b>@h.Level: @h.Decision</b>
+                            <div class="meta">@D(h.Date) · by @h.Approver</div>
+                            @if (h.Comments != null) { <div class="mt-1" style="white-space: pre-line">@h.Comments</div> }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+<partial name="_DecisionForm" model="Model" view-data="ViewData" />

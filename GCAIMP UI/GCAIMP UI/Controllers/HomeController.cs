@@ -1,0 +1,119 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Claims;
+using GCAIMP_UI.Models;
+using GCAIMP_UI.Services;
+using GCAIMP_UI.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace GCAIMP_UI.Controllers
+{
+    public class HomeController : Controller
+    {
+        private readonly GcaimpContext _db;
+        private readonly ProcedureRunner _proc;
+        private readonly ProposalQueries _queries;
+
+        public HomeController(GcaimpContext db, ProcedureRunner proc, ProposalQueries queries)
+        {
+            _db = db;
+            _proc = proc;
+            _queries = queries;
+        }
+
+        /// <summary>Component 3 quick links for the signed-in member's roles, with what is waiting for them.</summary>
+        private async Task<List<RoleCard>> RoleCardsAsync()
+        {
+            var cards = new List<RoleCard>();
+            int me = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            if (User.IsInRole("Instructor"))
+            {
+                int returned = (await _queries.ListMineAsync(me)).Count(p => p.Status == ProposalStatus.Returned);
+                cards.Add(new RoleCard("My proposals", Plural(returned, "proposal was", "proposals were") + " returned to you for revision.", returned, "Proposals", "Mine", "list"));
+                cards.Add(new RoleCard("Submit a proposal", "Propose a change to a course or a curriculum version.", -1, "Proposals", "Submit", "file-plus"));
+            }
+            if (User.IsInRole("CurriculumReviewer"))
+            {
+                int faculty = await _queries.FacultyOfAsync(me);
+                var programIds = await _db.Programs.Where(p => p.FacultyId == faculty).Select(p => p.ProgramId).ToListAsync();
+                var pending = new HashSet<int>();
+                foreach (int pid in programIds)
+                    foreach (var r in (await _proc.SelectAsync("ViewPendingProposals", new { ProgramID = pid })).Rows)
+                        pending.Add(Convert.ToInt32(r["ProposalID"]));
+                cards.Add(new RoleCard("Pending proposals", Plural(pending.Count, "proposal awaits", "proposals await") + " a review in your faculty's programs.", pending.Count, "Reviews", "Pending", "check"));
+            }
+            if (User.IsInRole("Dean"))
+            {
+                int waiting = (await _proc.SelectAsync("ViewFacultyPendingApprovals", new { DeanID = me })).Rows.Count;
+                cards.Add(new RoleCard("Awaiting my decision", Plural(waiting, "item of your faculty waits", "items of your faculty wait") + " for your decision.", waiting, "Approvals", "Pending", "inbox"));
+                cards.Add(new RoleCard("Curriculum versions", "Approve a draft version to make it active.", -1, "Approvals", "Versions", "layers"));
+            }
+            if (User.IsInRole("Management"))
+            {
+                int escalated = (await _proc.SelectAsync("ViewEscalatedItems")).Rows.Count;
+                cards.Add(new RoleCard("Escalated items", Plural(escalated, "item waits", "items wait") + " for a university decision.", escalated, "University", "Escalated", "flag"));
+            }
+            return cards;
+        }
+
+        private static string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
+
+        public async Task<IActionResult> Index()
+        {
+            if (User.Identity?.IsAuthenticated != true) return View(null);
+
+            var now = DateTime.Now;
+            string fullName = User.Identity!.Name ?? "";
+            bool isAdmin = User.IsInRole("SystemAdmin");
+            var vm = new DashboardVm
+            {
+                FirstName = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? fullName,
+                Greeting = now.Hour < 12 ? "Good morning" : now.Hour < 18 ? "Good afternoon" : "Good evening",
+                Today = now.ToString("dddd, d MMMM", CultureInfo.GetCultureInfo("en-GB")),
+                IsAdmin = isAdmin,
+                RoleCards = await RoleCardsAsync(),
+            };
+            if (!isAdmin) return View(vm);
+
+            var byStatus = await _db.AcademicMembers.GroupBy(m => m.AccountStatus)
+                .Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
+            int Status(string s) => byStatus.FirstOrDefault(x => x.Key == s)?.Count ?? 0;
+
+            // Recent activity from the audit log (log-outs left out: they would crowd everything else).
+            var activity = await _db.AuditLogs
+                .Where(a => a.ActionType != "Logout")
+                .OrderByDescending(a => a.LoggedAt).ThenByDescending(a => a.LogId)
+                .Take(5)
+                .Select(a => new ActivityItem(a.ChangeSummary ?? a.ActionType, a.ActionType, a.Actor.FullName, a.LoggedAt))
+                .ToListAsync();
+
+            return View(new DashboardVm
+            {
+                FirstName = vm.FirstName, Greeting = vm.Greeting, Today = vm.Today, IsAdmin = true,
+                Members = byStatus.Sum(x => x.Count),
+                Active = Status("Active"), Suspended = Status("Suspended"), Deactivated = Status("Deactivated"),
+                PendingFirstLogin = await _db.AcademicMembers.CountAsync(m => m.MustChangePassword),
+                Instructors = await _db.AcademicInstructors.CountAsync(),
+                TeachingAssistants = await _db.TeachingAssistants.CountAsync(),
+                Deans = await _db.Deans.CountAsync(),
+                Management = await _db.UniversityManagements.CountAsync(),
+                Reviewers = await _db.CurriculumReviewers.CountAsync(),
+                Activity = activity,
+                RoleCards = vm.RoleCards,
+            });
+        }
+
+        public IActionResult Privacy()
+        {
+            return View();
+        }
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Error()
+        {
+            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
+    }
+}

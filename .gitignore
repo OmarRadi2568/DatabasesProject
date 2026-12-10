@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# GCAIMP web app
+GCAIMP UI/GCAIMP UI/wwwroot/uploads/
+GCAIMP UI/GCAIMP UI/appsettings.Development.json
+*.dbmdl
+*.jfm

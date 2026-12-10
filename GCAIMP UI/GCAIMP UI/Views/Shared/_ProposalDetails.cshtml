@@ -1,0 +1,56 @@
+@model GCAIMP_UI.ViewModels.ProposalDetailsVm
+@using GCAIMP_UI.ViewModels
+@{
+    string D(DateOnly d) => d.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+}
+<section class="summary" aria-label="Proposal summary">
+    <div class="summary-main">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <h2 class="section-title" style="font-size: 1.6rem">@Model.Title</h2>
+            <span class="@ProposalStatus.Badge(Model.Status)">@Model.Status</span>
+        </div>
+        <div class="summary-sub">Proposed by @Model.Proposer · submitted @D(Model.SubmissionDate)</div>
+        <div class="chips">
+            <span class="chip">Proposal #@Model.ProposalId</span>
+            @if (Model.ModificationType != null) { <span class="chip role">@Model.ModificationType</span> }
+            @if (Model.Program != null) { <span class="chip">@Model.Program@(Model.Version is null ? "" : " · " + Model.Version)</span> }
+        </div>
+    </div>
+</section>
+
+<div class="cols mb-4">
+    <section class="panel" aria-labelledby="pd-h">
+        <h2 id="pd-h" class="section-title mb-3">The change</h2>
+        <dl class="info">
+            <dt>Rationale</dt><dd style="white-space: pre-line">@(Model.Rationale ?? "-")</dd>
+            <dt>Current state</dt><dd style="white-space: pre-line">@(Model.CurrentStateSummary ?? "-")</dd>
+            <dt>Proposed state</dt><dd style="white-space: pre-line">@(Model.ProposedStateSummary ?? "-")</dd>
+            <dt>Course</dt><dd>@(Model.CourseCode ?? "-")</dd>
+            <dt>Linked assessment</dt><dd>@(Model.AssessmentId is null ? "-" : "#" + Model.AssessmentId)</dd>
+        </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="ph-h">
+        <h2 id="ph-h" class="section-title mb-3">Approval history</h2>
+        @if (Model.History.Count == 0)
+        {
+            <p class="empty">No decision has been recorded yet. The proposal is waiting for a curriculum reviewer.</p>
+        }
+        else
+        {
+            <ul class="activity">
+                @foreach (var h in Model.History)
+                {
+                    <li data-approval="@h.ApprovalId">
+                        <span class="dot" aria-hidden="true" style="background: @(h.Decision == "Approved" ? "var(--teal)" : h.Decision == "Rejected" ? "#9A2E12" : "var(--gold)")"></span>
+                        <div>
+                            <b>@h.Level: @h.Decision</b>
+                            <div class="meta">#@h.ApprovalId · @D(h.Date) · by @h.Approver</div>
+                            @if (h.Comments != null) { <div class="mt-1" style="white-space: pre-line">@h.Comments</div> }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

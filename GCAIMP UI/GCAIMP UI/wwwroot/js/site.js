@@ -1,0 +1,92 @@
+﻿// Small page behaviours shared by the site.
+
+// A profile picture whose file is missing is replaced by the member's initials (same round shape).
+(function () {
+  function fallback(img) {
+    var name = (img.getAttribute('alt') || '').replace(/^Profile picture of\s*/i, '');
+    var initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0].toUpperCase(); }).join('');
+    var box = document.createElement('div');
+    box.className = img.classList.contains('avatar-img') ? 'avatar'
+      : img.className + (img.classList.contains('profile-pic') ? ' profile-pic-fallback mx-auto' : ' avatar-initials');
+    box.setAttribute('aria-hidden', 'true');
+    box.textContent = initials || '?';
+    img.replaceWith(box);
+  }
+  document.querySelectorAll('img.summary-avatar, img.profile-pic, img.avatar-img').forEach(function (img) {
+    if (img.complete && img.naturalWidth === 0) fallback(img);
+    else img.addEventListener('error', function () { fallback(img); }, { once: true });
+  });
+})();
+
+// Show / hide password: every password field gets an eye button inside the field.
+(function () {
+  var eye = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var eyeOff = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  document.querySelectorAll('input[type="password"]').forEach(function (input) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pw-field';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-toggle';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = eye;
+    btn.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.innerHTML = show ? eyeOff : eye;
+      input.focus();
+    });
+    wrap.appendChild(btn);
+    // The password is hidden again whenever the form is sent, so a cached page never keeps it visible.
+    if (input.form) input.form.addEventListener('submit', function () { input.type = 'password'; });
+  });
+})();
+
+// A select marked data-refresh reloads the dependent lists of its form by clicking the form's
+// [data-refresh-button] (a submit button that is hidden when JavaScript runs).
+document.querySelectorAll('form [data-refresh-button]').forEach(function (button) {
+    button.classList.add('d-none');
+    button.form.querySelectorAll('[data-refresh]').forEach(function (el) {
+        el.addEventListener('change', function () { button.click(); });
+    });
+});
+
+// A form with data-confirm asks before it is sent.
+document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+        if (!window.confirm(form.getAttribute('data-confirm'))) e.preventDefault();
+    });
+});
+
+// A POST form is sent only once: a double-click does not submit it twice.
+// (Registered after data-confirm, so a cancelled confirm does not count as sent.)
+document.querySelectorAll('form[method="post"]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        if (form.dataset.sent === '1') { e.preventDefault(); return; }
+        form.dataset.sent = '1';
+    });
+});
+// Returning with the browser's Back button shows the page from cache: allow sending again.
+window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-sent]').forEach(function (f) { delete f.dataset.sent; });
+});
+
+// Decision forms: comments are required unless the decision is Approved.
+document.querySelectorAll('form[data-decision]').forEach(function (form) {
+    var comments = form.querySelector('textarea[name="Comments"]');
+    var hint = form.querySelector('[data-comments-hint]');
+    function update() {
+        var picked = form.querySelector('input[name="Decision"]:checked');
+        var required = picked && picked.value !== 'Approved';
+        comments.required = !!required;
+        if (hint) hint.textContent = required ? 'Required: explain the reason or what must change.' : 'Optional for an approval.';
+    }
+    form.querySelectorAll('input[name="Decision"]').forEach(function (r) { r.addEventListener('change', update); });
+    update();
+});

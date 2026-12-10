@@ -1,0 +1,166 @@
+﻿@using System.Security.Claims
+@using GCAIMP_UI.Services
+@inject GCAIMP_UI.Models.GcaimpContext Db
+@{
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+    bool forced = signedIn && User.FindFirstValue("MustChangePassword") == "1";
+    bool isAdmin = User.IsInRole("SystemAdmin");
+    string name = User.Identity?.Name ?? "";
+    string initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    string RoleName(string r) => r switch
+    {
+        "CurriculumReviewer" => "Curriculum Reviewer",
+        "Management" => "University Management",
+        "TeachingAssistant" => "Teaching Assistant",
+        _ => r,
+    };
+    string roleLabel = isAdmin ? "System Admin"
+        : string.Join(", ", User.FindAll(ClaimTypes.Role).Select(c => RoleName(c.Value)));
+    if (roleLabel == "") roleLabel = "Academic Member";
+    string current = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "") + "/" + (ViewContext.RouteData.Values["action"]?.ToString() ?? "");
+    bool Is(params string[] routes) => routes.Any(r => current.Equals(r, StringComparison.OrdinalIgnoreCase));
+    string Active(params string[] routes) => Is(routes) ? "active" : "";
+    string? Aria(params string[] routes) => Is(routes) ? "page" : null;
+    bool ownHeader = ViewData["OwnHeader"] as bool? == true;
+    // The member's own profile picture, shown in the bottom-left corner (initials when there is none).
+    string? myPicture = null;
+    if (signedIn && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int myId))
+    {
+        myPicture = Db.AcademicMembers.Where(m => m.MemberId == myId).Select(m => m.ProfilePicturePath).FirstOrDefault();
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - GCAIMP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(signedIn ? "app-shell" : "guest-shell")">
+@if (signedIn)
+{
+    <div class="d-lg-flex app-wrap">
+        <div class="mobile-bar d-lg-none">
+            <button class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#sidebarMenu" aria-controls="sidebarMenu">@Icons.Get("menu") Menu</button>
+            <span class="brand-name">GCAIMP</span>
+        </div>
+
+        <nav class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebarMenu" aria-label="Main navigation">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <img class="brand-mark" src="~/img/gcaimp-logo.jpg" alt="" width="40" height="40" asp-append-version="true" />
+                <span><span class="brand-name d-block">GCAIMP</span><span class="brand-sub">@roleLabel</span></span>
+            </a>
+
+            @if (!forced)
+            {
+                <ul class="nav-group">
+                    <li><a class="nav-item-link @Active("Home/Index")" aria-current="@Aria("Home/Index")" asp-controller="Home" asp-action="Index">@Icons.Get("home") Home</a></li>
+                    <li><a class="nav-item-link @Active("Account/Profile")" aria-current="@Aria("Account/Profile")" asp-controller="Account" asp-action="Profile">@Icons.Get("user") My profile</a></li>
+                    <li><a class="nav-item-link @Active("Account/ChangePassword")" aria-current="@Aria("Account/ChangePassword")" asp-controller="Account" asp-action="ChangePassword">@Icons.Get("lock") Change password</a></li>
+                </ul>
+                @if (User.IsInRole("Instructor"))
+                {
+                    <div>
+                        <div class="nav-heading">Proposals</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Proposals/Submit")" aria-current="@Aria("Proposals/Submit")" asp-controller="Proposals" asp-action="Submit">@Icons.Get("file-plus") Submit a proposal</a></li>
+                            <li><a class="nav-item-link @Active("Proposals/Mine", "Proposals/History", "Proposals/Revise")" aria-current="@Aria("Proposals/Mine")" asp-controller="Proposals" asp-action="Mine">@Icons.Get("list") My proposals</a></li>
+                        </ul>
+                    </div>
+                }
+                @if (User.IsInRole("CurriculumReviewer"))
+                {
+                    <div>
+                        <div class="nav-heading">Reviews</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Reviews/Pending", "Reviews/Decide")" aria-current="@Aria("Reviews/Pending")" asp-controller="Reviews" asp-action="Pending">@Icons.Get("check") Pending proposals</a></li>
+                        </ul>
+                    </div>
+                }
+                @if (User.IsInRole("Dean"))
+                {
+                    <div>
+                        <div class="nav-heading">Approvals</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Approvals/Pending", "Approvals/Decide")" aria-current="@Aria("Approvals/Pending")" asp-controller="Approvals" asp-action="Pending">@Icons.Get("inbox") Awaiting my decision</a></li>
+                            <li><a class="nav-item-link @Active("Approvals/Versions")" aria-current="@Aria("Approvals/Versions")" asp-controller="Approvals" asp-action="Versions">@Icons.Get("layers") Curriculum versions</a></li>
+                        </ul>
+                    </div>
+                }
+                @if (User.IsInRole("Management"))
+                {
+                    <div>
+                        <div class="nav-heading">University</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("University/Escalated", "University/Decide")" aria-current="@Aria("University/Escalated")" asp-controller="University" asp-action="Escalated">@Icons.Get("flag") Escalated items</a></li>
+                        </ul>
+                    </div>
+                }
+                @if (isAdmin)
+                {
+                    <div>
+                        <div class="nav-heading">Administration</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Members/Find", "Members/Details", "Members/AssignInstructor", "Members/AssignTeachingAssistant")" aria-current="@Aria("Members/Find", "Members/Details")" asp-controller="Members" asp-action="Find">@Icons.Get("search") Find a member</a></li>
+                            <li><a class="nav-item-link @Active("Members/Add")" aria-current="@Aria("Members/Add")" asp-controller="Members" asp-action="Add">@Icons.Get("user-plus") Add academic member</a></li>
+                            <li><a class="nav-item-link @Active("Account/Register")" aria-current="@Aria("Account/Register")" asp-controller="Account" asp-action="Register">@Icons.Get("shield") Register System Admin</a></li>
+                        </ul>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="sidebar-note">Choose a new password to unlock the rest of the site.</p>
+            }
+
+            <div class="sidebar-user">
+                <div class="who">
+                    @if (!string.IsNullOrEmpty(myPicture))
+                    {
+                        <img src="@myPicture" alt="Profile picture of @name" class="avatar avatar-img" width="38" height="38" />
+                    }
+                    else
+                    {
+                        <span class="avatar" aria-hidden="true">@initials</span>
+                    }
+                    <div style="min-width: 0">
+                        <div class="who-name text-truncate">@name</div>
+                        <div class="who-mail">@User.FindFirstValue(ClaimTypes.Email)</div>
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="btn-ghost-light">Log out</button>
+                </form>
+            </div>
+        </nav>
+
+        <div class="flex-grow-1 main-col">
+            <main role="main" class="content">
+                @if (!ownHeader)
+                {
+                    <div class="page-head"><h1>@ViewData["Title"]</h1></div>
+                }
+                <partial name="_Alerts" />
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+else
+{
+    <main role="main">
+        @RenderBody()
+    </main>
+}
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

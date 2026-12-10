@@ -1,0 +1,53 @@
+GCAIMP - members to test with
+=============================
+Database: GCAIMP (the original), built from tables.sql, procedures.sql, Insertions.sql and executions.sql.
+Start the site:  dotnet run --project "GCAIMP UI\GCAIMP UI" --urls http://localhost:5080
+Then open:       http://localhost:5080
+
+Passwords
+- Every member starts with  Welcome2026  and is sent to "Change password" at the first login.
+  After changing it, you are signed in again: log in with the new password.
+- Three accounts were set up differently, and all three are also asked to change their password at the first login:
+  Youssef Adel (4)         logs in with NewPass2026
+  Amr Shawky (18, Admin)   logs in with Admin2026
+  Nadia Hamed (17)         logs in with the default Welcome2026
+ID  Name              E-mail                          Password      Roles                                           Faculty
+--  ----------------  ------------------------------  ------------  ----------------------------------------------  ---------------------------------------
+ 1  Mona Farouk       mona.farouk@giu-demo.edu        Welcome2026   Dean                                            Informatics and Computer Science
+ 2  Karim Nabil       karim.nabil@giu-demo.edu        Welcome2026   Dean                                            Engineering
+ 3  Hala Samir        hala.samir@giu-demo.edu         Welcome2026   Dean                                            Business Informatics
+ 4  Youssef Adel      youssef.adel@giu-demo.edu       NewPass2026   Instructor                                      Informatics and Computer Science
+ 5  Rania Mostafa     rania.mostafa@giu-demo.edu      Welcome2026   Instructor                                      Informatics and Computer Science
+ 6  Tarek Salem       tarek.salem@giu-demo.edu        Welcome2026   Instructor                                      Engineering
+ 7  Dina Wahba        dina.wahba@giu-demo.edu         Welcome2026   Instructor                                      Business Informatics
+ 8  Omar Fathy        omar.fathy@giu-demo.edu         Welcome2026   Teaching Assistant                              Informatics and Computer Science
+ 9  Salma Ibrahim     salma.ibrahim@giu-demo.edu      Welcome2026   Teaching Assistant                              Informatics and Computer Science
+10  Nour Hesham       nour.hesham@giu-demo.edu        Welcome2026   Teaching Assistant                              Engineering
+11  Ahmed Zaki        ahmed.zaki@giu-demo.edu         Welcome2026   University Management                           Informatics and Computer Science
+12  Laila Kamal       laila.kamal@giu-demo.edu        Welcome2026   University Management                           Engineering
+13  Hassan Ragab      hassan.ragab@giu-demo.edu       Welcome2026   Curriculum Reviewer                             Informatics and Computer Science
+14  Sara Eid          sara.eid@giu-demo.edu           Welcome2026   Instructor, Curriculum Reviewer                 Informatics and Computer Science
+15  Mahmoud Gaber     mahmoud.gaber@giu-demo.edu      Welcome2026   Dean (of Faculty of Applied Arts, no programs)  Business Informatics (own faculty)
+16  Heba Lotfy        heba.lotfy.new@giu-demo.edu     Welcome2026   Instructor, University Management, Reviewer     Engineering
+17  Nadia Hamed       nadia.hamed@giu-demo.edu        Welcome2026   Teaching Assistant                              Informatics and Computer Science
+18  Amr Shawky        amr.shawky@giu-demo.edu         Admin2026     System Admin (no academic role)                 Informatics and Computer Science
+
+All 18 accounts are Active.
+
+Component 3 - who to use for what
+- Submit / follow / revise proposals:  Instructors 4, 5, 6, 7, 14, 16 (each can only use programs of their own faculty)
+- Review proposals:                    Curriculum Reviewers 13 and 14 (Informatics faculty) and 16 (Engineering). There is no seeded reviewer in
+                                       Business Informatics: add a member there as System Admin and give them the Curriculum Reviewer role.
+- Dean decisions and curriculum versions: Deans 1 (Informatics), 2 (Engineering), 3 (Business Informatics). Dean 15 heads Applied Arts, which has
+                                       no programs or proposers, so their pages are empty.
+- University decisions on escalated initiatives: University Management 11, 12 and 16.
+- Account status, roles, password resets: System Admin 18.
+- Teaching Assistants 8, 9, 10, 17 have no Component 3 pages.
+
+Starting data (Component 3)
+- Proposal 1: approved by reviewer and Dean (Youssef Adel).    Proposal 2: approved at all three levels (Rania Mostafa).
+- Proposal 3: returned by a reviewer, then revised: waiting for a reviewer again (Sara Eid).
+- Proposal 4: no decision yet (Dina Wahba, Business Informatics).   Proposal 5: reviewer approved, Dean rejected (Tarek Salem).
+- Proposal 6: reviewer approved, waiting for Dean 1 (Youssef Adel).
+- Initiative 8 is escalated and waits for a university decision.
+- Curriculum versions: BSc Computer Science V3 (Draft) can be approved by Dean 1; V4 is Active.

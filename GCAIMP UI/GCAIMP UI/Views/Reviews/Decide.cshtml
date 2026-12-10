@@ -1,0 +1,13 @@
+@model GCAIMP_UI.ViewModels.DecisionVm
+@{
+    ViewData["Title"] = "Review a proposal";
+    var details = (GCAIMP_UI.ViewModels.ProposalDetailsVm)ViewBag.Details;
+    ViewData["DecisionAction"] = "Decide";
+    ViewData["DecisionTitle"] = "Your review decision";
+    ViewData["DecisionNote"] = "Approved sends the proposal to the Dean. Returned for Revision sends it back to the instructor. Rejected ends it. The proposer is notified.";
+    ViewData["CancelUrl"] = Url.Action("Pending", new { programId = (int?)ViewBag.ProgramId });
+    ViewData["ProgramId"] = (int?)ViewBag.ProgramId;
+}
+<a href="@ViewData["CancelUrl"]" class="back-link">← Back to Pending proposals</a>
+<partial name="_ProposalDetails" model="details" />
+<partial name="_DecisionForm" model="Model" view-data="ViewData" />

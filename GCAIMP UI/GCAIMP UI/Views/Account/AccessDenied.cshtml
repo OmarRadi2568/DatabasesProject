@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Access denied";
+}
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="card" style="max-width: 560px">
+        <div class="card-body">
+            <h4>You cannot open this page</h4>
+            <p class="text-muted">This page is only for members with a different role. If you need access, ask a System Admin to assign the role to your account.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Back to home</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="split-form" style="min-height: 100vh">
+        <div class="box">
+            <h2>Access denied</h2>
+            <p class="text-muted">Log in with an account that has access to this page.</p>
+            <a asp-action="Login" class="btn btn-primary">Go to log in</a>
+        </div>
+    </div>
+}

@@ -1,0 +1,117 @@
+@model GCAIMP_UI.ViewModels.RegisterAdminVm
+@{
+    bool byAdmin = ViewBag.ByAdmin == true;
+    ViewData["Title"] = "Register System Admin";
+}
+<div class="row g-0 @(byAdmin ? "" : "split")">
+    @if (!byAdmin)
+    {
+        <section class="col-lg-4 split-brand d-none d-lg-flex" aria-label="About GCAIMP">
+            <div class="brand"><img class="brand-mark" src="~/img/gcaimp-logo.jpg" alt="" width="40" height="40" asp-append-version="true" /><span class="brand-name">GCAIMP</span></div>
+            <div>
+                <h1>Set up your platform.</h1>
+                <p class="lead mt-3 mb-0">Create the first System Admin account. You need the setup code from whoever installed the site.</p>
+            </div>
+            <div class="split-foot">German International University</div>
+        </section>
+    }
+    <div class="@(byAdmin ? "col-12" : "col-lg-8 split-form")">
+        <div class="@(byAdmin ? "card" : "box")" style="max-width: 680px">
+          <div class="@(byAdmin ? "card-body" : "")">
+            @if (byAdmin)
+            {
+                @* The layout shows the page title and the alerts for signed-in pages. *@
+                <p class="text-muted">Fill in the new admin's profile. The site generates a first password, shown to you once; the new admin must change it at first login.</p>
+            }
+            else
+            {
+                <h2 class="mb-1">Register the first System Admin</h2>
+                <p class="text-muted">This page only works while no System Admin exists. Enter the setup code, your profile and a password.</p>
+                <partial name="_Alerts" />
+            }
+
+            <form asp-action="Register" method="post" novalidate>
+                @if (!byAdmin)
+                {
+                    <h6 class="text-uppercase text-muted small">Setup</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12">
+                            <label asp-for="SetupCode" class="form-label"></label>
+                            <input asp-for="SetupCode" class="form-control" autocomplete="off" />
+                            <div class="form-text">Given by whoever installed the site (setting Setup:AdminCode).</div>
+                            <span asp-validation-for="SetupCode" class="text-danger"></span>
+                        </div>
+                    </div>
+                }
+
+                <h6 class="text-uppercase text-muted small">Profile</h6>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="UniversityIdNo" class="form-label"></label>
+                        <input asp-for="UniversityIdNo" class="form-control" />
+                        <span asp-validation-for="UniversityIdNo" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control" />
+                        <span asp-validation-for="Phone" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="FacultyId" class="form-label"></label>
+                        <select asp-for="FacultyId" asp-items="(SelectList)ViewBag.Faculties" class="form-select">
+                            <option value="">Choose a faculty</option>
+                        </select>
+                        <span asp-validation-for="FacultyId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="AcademicRank" class="form-label"></label>
+                        <input asp-for="AcademicRank" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="EmploymentStatus" class="form-label"></label>
+                        <input asp-for="EmploymentStatus" class="form-control" />
+                    </div>
+                </div>
+
+                <h6 class="text-uppercase text-muted small">Account</h6>
+                <div class="row g-3 mb-3">
+                    <div class="col-12">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autocomplete="@(byAdmin ? "off" : "username")" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                    @if (!byAdmin)
+                    {
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <div class="form-text">At least 8 characters, with a letter and a number.</div>
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    }
+                </div>
+
+                <button type="submit" class="btn btn-primary">@(byAdmin ? "Register admin" : "Create admin account")</button>
+                @if (byAdmin)
+                {
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-link">Cancel</a>
+                }
+                else
+                {
+                    <a asp-action="Login" class="btn btn-link">Back to log in</a>
+                }
+            </form>
+          </div>
+        </div>
+    </div>
+</div>

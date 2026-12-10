@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Find a member";
+}
+<div class="card" style="max-width: 520px">
+    <div class="card-header">Find a member by ID</div>
+    <div class="card-body">
+        <form asp-action="Details" method="get" novalidate>
+            <label for="id" class="form-label">Member ID</label>
+            <div class="input-group">
+                <input type="number" id="id" name="id" min="1" step="1" class="form-control" placeholder="Member ID" autofocus />
+                <button type="submit" class="btn btn-primary">View member</button>
+            </div>
+            <div class="form-text">The ID is shown on the member's profile page and after you add a member.</div>
+        </form>
+    </div>
+</div>

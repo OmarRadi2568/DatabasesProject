@@ -1,0 +1,57 @@
+@model List<Dictionary<string, object?>>
+@{
+    ViewData["Title"] = "Pending proposals";
+    int? programId = ViewBag.ProgramId;
+}
+<section class="panel mb-4" style="max-width: 760px" aria-label="Choose a program">
+    @if (!(bool)ViewBag.HasPrograms)
+    {
+        <p class="empty">Your faculty has no programs yet, so there is nothing to review.</p>
+    }
+    else
+    {
+        <form asp-action="Pending" method="get" class="row g-2 align-items-end">
+            <div class="col-sm-8">
+                <label for="programId" class="form-label">Program (your faculty)</label>
+                <select id="programId" name="programId" asp-items="(Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.Programs" class="form-select" data-refresh>
+                    <option value="">Choose a program</option>
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <button type="submit" class="btn btn-primary" data-refresh-button>Show proposals</button>
+            </div>
+        </form>
+    }
+</section>
+
+@if (programId != null)
+{
+    <section class="panel" aria-labelledby="pend-h">
+        <h2 id="pend-h" class="section-title mb-3">Awaiting your review · @ViewBag.ProgramName</h2>
+        @if (Model.Count == 0)
+        {
+            <p class="empty">No proposal of this program is waiting for a reviewer.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>#</th><th>Title</th><th>Proposer</th><th>Submitted</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td class="num">@r["ProposalID"]</td>
+                                <td>@r["Title"]</td>
+                                <td>@r["Proposer"]</td>
+                                <td>@((r["SubmissionDate"] as DateTime?)?.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB")))</td>
+                                <td><span class="pill @(r["Status"]?.ToString() == "Revised" ? "pill-info" : "pill-wait")">@r["Status"]</span></td>
+                                <td class="text-end"><a asp-action="Decide" asp-route-id="@r["ProposalID"]" asp-route-programId="@programId" class="btn btn-sm btn-primary">Review</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

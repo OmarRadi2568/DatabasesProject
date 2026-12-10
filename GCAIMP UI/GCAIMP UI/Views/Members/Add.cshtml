@@ -1,0 +1,62 @@
+@model GCAIMP_UI.ViewModels.AddMemberVm
+@{
+    ViewData["Title"] = "Add academic member";
+}
+<div class="card" style="max-width: 760px">
+    <div class="card-header">New academic member</div>
+    <div class="card-body">
+        <p class="text-muted small">After you save, the site shows a first password for the member. They must change it at their first login.</p>
+        <form asp-action="Add" method="post" novalidate>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="UniversityIdNo" class="form-label"></label>
+                    <input asp-for="UniversityIdNo" class="form-control" />
+                    <span asp-validation-for="UniversityIdNo" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" class="form-control" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="AcademicRank" class="form-label"></label>
+                    <input asp-for="AcademicRank" class="form-control" />
+                    <span asp-validation-for="AcademicRank" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="EmploymentStatus" class="form-label"></label>
+                    <input asp-for="EmploymentStatus" class="form-control" />
+                    <span asp-validation-for="EmploymentStatus" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="FacultyId" class="form-label"></label>
+                    <select asp-for="FacultyId" asp-items="(SelectList)ViewBag.Faculties" class="form-select">
+                        <option value="">Choose a faculty</option>
+                    </select>
+                    <span asp-validation-for="FacultyId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="AccountStatus" class="form-label"></label>
+                    <select asp-for="AccountStatus" class="form-select">
+                        <option>Active</option>
+                        <option>Suspended</option>
+                        <option>Deactivated</option>
+                    </select>
+                    <span asp-validation-for="AccountStatus" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add member</button>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

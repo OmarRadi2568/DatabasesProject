@@ -1,0 +1,33 @@
+@model GCAIMP_UI.ViewModels.AssignTaVm
+@{
+    ViewData["Title"] = "Make Teaching Assistant";
+    var supervisors = (SelectList)ViewBag.Supervisors;
+}
+<div class="card" style="max-width: 600px">
+    <div class="card-header">Register @Model.MemberName (ID @Model.MemberId) as Teaching Assistant</div>
+    <div class="card-body">
+        @if (!supervisors.Any())
+        {
+            <div class="alert alert-warning">
+                There are no Academic Instructors to supervise this TA yet. Make another member an Instructor first, then come back.
+            </div>
+        }
+        <form asp-action="AssignTeachingAssistant" method="post" novalidate>
+            <input type="hidden" asp-for="MemberId" />
+            <div class="mb-3">
+                <label asp-for="AssistantLevel" class="form-label"></label>
+                <input asp-for="AssistantLevel" class="form-control" />
+                <span asp-validation-for="AssistantLevel" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="SupervisorId" class="form-label"></label>
+                <select asp-for="SupervisorId" asp-items="supervisors" class="form-select">
+                    <option value="">Choose a supervising instructor</option>
+                </select>
+                <span asp-validation-for="SupervisorId" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary" disabled="@(!supervisors.Any())">Assign Teaching Assistant role</button>
+            <a asp-action="Details" asp-route-id="@Model.MemberId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

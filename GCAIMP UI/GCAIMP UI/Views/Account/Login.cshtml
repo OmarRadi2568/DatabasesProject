@@ -1,0 +1,52 @@
+@using GCAIMP_UI.Services
+@model GCAIMP_UI.ViewModels.LoginVm
+@{
+    ViewData["Title"] = "Log in";
+}
+<div class="row g-0 split">
+    <section class="col-lg-6 split-brand" aria-label="About GCAIMP">
+        <div class="brand"><img class="brand-mark" src="~/img/gcaimp-logo.jpg" alt="" width="40" height="40" asp-append-version="true" /><span class="brand-name">GCAIMP</span></div>
+        <div style="max-width: 560px">
+            <h1>Curriculum and academic innovation, in one place.</h1>
+            <p class="lead mt-4">The GIU Curriculum and Academic Innovation Management Platform.</p>
+            <div class="areas mt-4" aria-hidden="true">
+                <div>Curricula</div><div>Learning outcomes</div><div>Course offerings</div>
+                <div>Accreditation</div><div>Training</div><div>Innovation</div>
+            </div>
+        </div>
+        <div class="split-foot">German International University</div>
+    </section>
+
+    <div class="col-lg-6 split-form">
+        <div class="box">
+            <h2>Welcome back</h2>
+            <p class="text-muted mt-2 mb-4">Log in with your university e-mail.</p>
+
+            <partial name="_Alerts" />
+
+            <form asp-action="Login" method="post" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" placeholder="name@giu-demo.edu" autofocus />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" style="height: 50px">Log in</button>
+            </form>
+
+            @if (ViewBag.FirstAdminOpen == true)
+            {
+                <p class="small mt-4 mb-0">No System Admin yet? <a asp-action="Register">Set up the first admin account</a> (needs the setup code).</p>
+            }
+            <div class="note mt-4">
+                @Icons.Get("info", 20)
+                <div>New here? Your System Admin creates your account and gives you a first password. You'll choose your own after logging in.</div>
+            </div>
+        </div>
+    </div>
+</div>

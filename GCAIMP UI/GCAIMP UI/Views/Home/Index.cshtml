@@ -1,0 +1,181 @@
+﻿@using GCAIMP_UI.Services
+@model GCAIMP_UI.ViewModels.DashboardVm?
+@{
+    ViewData["Title"] = "Home";
+    ViewData["OwnHeader"] = true;
+    int Pct(int n) => Model is null || Model.RoleTotal == 0 ? 0 : n;
+}
+@if (Model is null)
+{
+    <div class="row g-0 split">
+        <div class="col-lg-6 split-brand">
+            <div class="brand"><img class="brand-mark" src="~/img/gcaimp-logo.jpg" alt="" width="40" height="40" asp-append-version="true" /><span class="brand-name">GCAIMP</span></div>
+            <div>
+                <h1>Curriculum and academic innovation, in one place.</h1>
+                <p class="lead mt-3 mb-0">The GIU Curriculum and Academic Innovation Management Platform.</p>
+            </div>
+            <div class="split-foot">German International University</div>
+        </div>
+        <div class="col-lg-6 split-form">
+            <div class="box">
+                <h2>Welcome</h2>
+                <p class="text-muted mt-2">Log in with your university e-mail to continue.</p>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary w-100 mt-3" style="height: 50px; line-height: 2">Log in</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <header class="dash-head">
+        <div>
+            <div class="eyebrow">@Model.Today</div>
+            <h1>@Model.Greeting, @Model.FirstName</h1>
+            @if (Model.IsAdmin)
+            {
+                <p>@(Model.PendingFirstLogin == 0 ? "Every member has set their own password."
+                    : Model.PendingFirstLogin == 1 ? "1 member still needs to set their own password."
+                    : $"{Model.PendingFirstLogin} members still need to set their own password.")</p>
+            }
+            else
+            {
+                <p>Your profile and password are below.</p>
+            }
+        </div>
+        @if (Model.IsAdmin)
+        {
+            <form class="quick-find" asp-controller="Members" asp-action="Details" method="get" role="search" aria-label="Find a member by ID">
+                <label for="quick-id" class="visually-hidden">Member ID</label>
+                <input id="quick-id" name="id" type="number" min="1" step="1" class="form-control" placeholder="Member ID" />
+                <button type="submit" class="btn btn-dark">Open member</button>
+            </form>
+        }
+    </header>
+
+    @if (Model.RoleCards.Count > 0)
+    {
+        <section class="actions" aria-label="Your work">
+            @{ var firstBusy = Model.RoleCards.FirstOrDefault(c => c.Count > 0); }
+            @foreach (var c in Model.RoleCards)
+            {
+                <a class="action @(ReferenceEquals(c, firstBusy) ? "primary" : "")" asp-controller="@c.Controller" asp-action="@c.Action">
+                    @Icons.Get(c.Icon, 28, 1.6)
+                    <span class="action-title">@c.Title@(c.Count >= 0 ? $" ({c.Count})" : "")</span>
+                    <span class="action-text">@c.Text</span>
+                </a>
+            }
+        </section>
+    }
+
+    @if (Model.IsAdmin)
+    {
+        <section class="tiles" aria-label="Overview">
+            <div class="tile">
+                <div class="tile-label">Academic members</div>
+                <div class="tile-value">@Model.Members</div>
+                <div class="tile-note">@Model.Active active@(Model.Suspended > 0 ? $" · {Model.Suspended} suspended" : "")@(Model.Deactivated > 0 ? $" · {Model.Deactivated} deactivated" : "")</div>
+            </div>
+            <div class="tile">
+                <div class="tile-label">Waiting for first log-in</div>
+                <div class="tile-value @(Model.PendingFirstLogin > 0 ? "warn" : "")">@Model.PendingFirstLogin</div>
+                <div class="tile-note">Must change their password</div>
+            </div>
+            <div class="tile">
+                <div class="tile-label">Instructors</div>
+                <div class="tile-value">@Model.Instructors</div>
+                <div class="tile-note">Can supervise TAs</div>
+            </div>
+            <div class="tile">
+                <div class="tile-label">Teaching assistants</div>
+                <div class="tile-value">@Model.TeachingAssistants</div>
+                <div class="tile-note">Each with a supervisor</div>
+            </div>
+        </section>
+
+        <section class="actions" aria-label="Quick actions">
+            <a class="action primary" asp-controller="Members" asp-action="Add">
+                @Icons.Get("user-plus", 28, 1.6)
+                <span class="action-title">Add academic member</span>
+                <span class="action-text">Create an account. The site makes a first password, shown to you once.</span>
+            </a>
+            <a class="action" asp-controller="Members" asp-action="Find">
+                @Icons.Get("search", 28, 1.6)
+                <span class="action-title">Find a member</span>
+                <span class="action-text">View full details, change account status or assign a role.</span>
+            </a>
+            <a class="action" asp-controller="Account" asp-action="Register">
+                @Icons.Get("shield", 28, 1.6)
+                <span class="action-title">Register System Admin</span>
+                <span class="action-text">Give another person admin rights with a one-time password.</span>
+            </a>
+        </section>
+
+        <div class="panels">
+            <section class="panel" aria-labelledby="roles-h" style="flex: 1 1 340px">
+                <h2 id="roles-h">Roles across the university</h2>
+                @if (Model.RoleTotal > 0)
+                {
+                    <div class="rolebar" role="img" aria-label="Instructors @Model.Instructors, teaching assistants @Model.TeachingAssistants, deans @Model.Deans, management @Model.Management, reviewers @Model.Reviewers">
+                        @if (Model.Instructors > 0) { <div style="flex: @Pct(Model.Instructors); background: #0F5C55"></div> }
+                        @if (Model.TeachingAssistants > 0) { <div style="flex: @Pct(Model.TeachingAssistants); background: #4FA095"></div> }
+                        @if (Model.Deans > 0) { <div style="flex: @Pct(Model.Deans); background: #E8B04B"></div> }
+                        @if (Model.Management > 0) { <div style="flex: @Pct(Model.Management); background: #B4581E"></div> }
+                        @if (Model.Reviewers > 0) { <div style="flex: @Pct(Model.Reviewers); background: #5B6170"></div> }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted mt-3">No roles have been assigned yet.</p>
+                }
+                <div class="legend">
+                    <div><span class="swatch" style="background: #0F5C55"></span>Instructors<b>@Model.Instructors</b></div>
+                    <div><span class="swatch" style="background: #4FA095"></span>Teaching assistants<b>@Model.TeachingAssistants</b></div>
+                    <div><span class="swatch" style="background: #E8B04B"></span>Deans<b>@Model.Deans</b></div>
+                    <div><span class="swatch" style="background: #B4581E"></span>Management<b>@Model.Management</b></div>
+                    <div><span class="swatch" style="background: #5B6170"></span>Reviewers<b>@Model.Reviewers</b></div>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="act-h" style="flex: 1.4 1 420px">
+                <div class="d-flex align-items-baseline justify-content-between">
+                    <h2 id="act-h">Recent activity</h2>
+                    <span class="text-muted small">From the audit log</span>
+                </div>
+                @if (Model.Activity.Count == 0)
+                {
+                    <p class="text-muted mt-3 mb-0">Nothing has been recorded yet.</p>
+                }
+                else
+                {
+                    <ul class="activity">
+                        @foreach (var a in Model.Activity)
+                        {
+                            <li>
+                                <span class="dot" aria-hidden="true"></span>
+                                <div>
+                                    <b>@a.Summary</b>
+                                    <div class="meta">@a.Type · by @a.Actor · @a.At.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    }
+    else
+    {
+        <section class="actions" aria-label="Quick actions">
+            <a class="action @(Model.RoleCards.Any(c => c.Count > 0) ? "" : "primary")" asp-controller="Account" asp-action="Profile">
+                @Icons.Get("user", 28, 1.6)
+                <span class="action-title">My profile</span>
+                <span class="action-text">See your details, roles and access scopes, and change your picture.</span>
+            </a>
+            <a class="action" asp-controller="Account" asp-action="ChangePassword">
+                @Icons.Get("lock", 28, 1.6)
+                <span class="action-title">Change password</span>
+                <span class="action-text">Choose a new password. Your other sessions are signed out.</span>
+            </a>
+        </section>
+    }
+}

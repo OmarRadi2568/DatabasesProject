@@ -1,0 +1,76 @@
+@model GCAIMP_UI.ViewModels.SubmitProposalVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Submit a modification proposal";
+    var versions = (List<SelectListItem>)ViewBag.Versions;
+    var courses = (List<SelectListItem>)ViewBag.Courses;
+    var assessments = (List<SelectListItem>)ViewBag.Assessments;
+}
+<a asp-action="Mine" class="back-link">← Back to My proposals</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">New proposal</div>
+    <div class="card-body">
+        <p class="text-muted small">Required: title, type, program and curriculum version. Choose the program first, then its version; the course and assessment lists follow your choices.</p>
+        <form asp-action="Submit" method="post" novalidate id="proposal-form">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ModificationType" class="form-label"></label>
+                    <select asp-for="ModificationType" asp-items="@(new SelectList(GCAIMP_UI.ViewModels.SubmitProposalVm.Types))" class="form-select">
+                        <option value="">Choose a type</option>
+                    </select>
+                    <span asp-validation-for="ModificationType" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ProgramId" class="form-label"></label>
+                    <select asp-for="ProgramId" asp-items="(SelectList)ViewBag.Programs" class="form-select" data-refresh>
+                        <option value="">Choose a program of your faculty</option>
+                    </select>
+                    <span asp-validation-for="ProgramId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="VersionKey" class="form-label"></label>
+                    <select asp-for="VersionKey" asp-items="versions" class="form-select" data-refresh disabled="@(Model.ProgramId is null)">
+                        <option value="">@(Model.ProgramId is null ? "Choose a program first" : versions.Count == 0 ? "This program has no Active or Draft version" : "Choose a version")</option>
+                    </select>
+                    <span asp-validation-for="VersionKey" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CourseCode" class="form-label"></label>
+                    <select asp-for="CourseCode" asp-items="courses" class="form-select" data-refresh disabled="@(Model.VersionKey is null)">
+                        <option value="">@(Model.VersionKey is null ? "Choose a version first" : "No course")</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="AssessmentId" class="form-label"></label>
+                    <select asp-for="AssessmentId" asp-items="assessments" class="form-select" disabled="@(Model.CourseCode is null)">
+                        <option value="">@(Model.CourseCode is null ? "Choose a course first" : assessments.Count == 0 ? "None of your assessments of this course missed its target" : "No assessment")</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Rationale" class="form-label"></label>
+                    <textarea asp-for="Rationale" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Rationale" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CurrentStateSummary" class="form-label"></label>
+                    <textarea asp-for="CurrentStateSummary" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="CurrentStateSummary" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ProposedStateSummary" class="form-label"></label>
+                    <textarea asp-for="ProposedStateSummary" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="ProposedStateSummary" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit proposal</button>
+            <button type="submit" name="refresh" value="1" class="btn btn-outline-secondary" data-refresh-button>Update lists</button>
+            <a asp-action="Mine" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

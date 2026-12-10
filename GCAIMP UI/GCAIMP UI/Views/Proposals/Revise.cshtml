@@ -1,0 +1,34 @@
+@model GCAIMP_UI.ViewModels.ReviseProposalVm
+@{
+    ViewData["Title"] = "Revise a proposal";
+}
+<a asp-action="History" asp-route-id="@Model.ProposalId" class="back-link">← Back to the proposal</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">Proposal #@Model.ProposalId · @Model.Title</div>
+    <div class="card-body">
+        @if (Model.ReturnComments != null)
+        {
+            <div class="alert alert-warning">
+                <b>Returned for revision by @Model.ReturnedBy:</b>
+                <div style="white-space: pre-line">@Model.ReturnComments</div>
+            </div>
+        }
+        <p class="text-muted small">Change the rationale, the proposed state or both to answer the comments. After saving, the proposal goes back to the curriculum reviewers.</p>
+        <form asp-action="Revise" method="post" novalidate>
+            <input type="hidden" asp-for="ProposalId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Rationale" class="form-label"></label>
+                <textarea asp-for="Rationale" class="form-control" rows="4" maxlength="1000"></textarea>
+                <span asp-validation-for="Rationale" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="ProposedStateSummary" class="form-label"></label>
+                <textarea asp-for="ProposedStateSummary" class="form-control" rows="4" maxlength="1000"></textarea>
+                <span asp-validation-for="ProposedStateSummary" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Save revision</button>
+            <a asp-action="History" asp-route-id="@Model.ProposalId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

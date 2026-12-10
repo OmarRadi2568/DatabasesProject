@@ -1,0 +1,184 @@
+@using System.Security.Claims
+@using GCAIMP_UI.Services
+@model GCAIMP_UI.ViewModels.MemberDetailsVm
+@{
+    ViewData["Title"] = "Member details";
+    ViewData["OwnHeader"] = true;
+    string? generated = TempData["GeneratedPassword"] as string;
+    bool isSelf = User.FindFirstValue(ClaimTypes.NameIdentifier) == Model.MemberId.ToString();
+    string? Dash(string col) => Model.Text(col) ?? "—";
+    string name = Model.Text("FullName") ?? "";
+    string initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    string? picture = Model.Text("ProfilePicturePath");
+    bool isAdmin = Model.Has("IsSystemAdmin") && Model.Info["IsSystemAdmin"] is bool a && a;
+    string faculty = ViewBag.FacultyName as string ?? $"Faculty {Model.Text("FacultyID")}";
+    string? supervisorName = ViewBag.SupervisorName as string;
+    var roles = new List<string>();
+    if (isAdmin) roles.Add("System Admin");
+    if (Model.IsInstructor) roles.Add("Instructor");
+    if (Model.IsTeachingAssistant) roles.Add("Teaching Assistant");
+    if (Model.Has("DeanID")) roles.Add("Dean");
+    if (Model.Has("ManagementID")) roles.Add("University Management");
+    if (Model.Has("ReviewerID")) roles.Add("Curriculum Reviewer");
+    string ActionLabel(string s) => s switch { "Active" => "Activate", "Suspended" => "Suspend", _ => "Deactivate" };
+}
+
+<a asp-action="Find" class="back-link">← Back to Find a member</a>
+
+@if (!string.IsNullOrEmpty(generated))
+{
+    <div class="callout" role="status">
+        @Icons.Get("key", 22)
+        <div>
+            <strong>First password for this member:</strong>
+            <code class="ms-1 user-select-all">@generated</code>
+            <div class="small mt-1">Give it to the member now; it is shown only once. They must change it when they first log in.</div>
+        </div>
+    </div>
+}
+
+<section class="summary" aria-label="Member summary">
+    @if (!string.IsNullOrEmpty(picture))
+    {
+        <img src="@picture" alt="Profile picture of @name" class="summary-avatar" />
+    }
+    else
+    {
+        <div class="summary-avatar avatar-initials" aria-hidden="true">@initials</div>
+    }
+    <div class="summary-main">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <h1>@name</h1>
+            <span class="pill pill-@Model.AccountStatus">@Model.AccountStatus</span>
+        </div>
+        <div class="summary-sub">@(Model.Text("AcademicRank") is { } rank ? rank + " · " : "")@faculty</div>
+        <div class="chips">
+            <span class="chip">Member ID @Model.MemberId</span>
+            @foreach (var r in roles)
+            {
+                <span class="chip @(r == "System Admin" ? "admin" : "role")">@r</span>
+            }
+        </div>
+    </div>
+    <div class="status-box">
+        <div class="status-label" id="status-label">Account status</div>
+        <div class="segmented" role="group" aria-labelledby="status-label">
+            @foreach (var s in new[] { "Active", "Suspended", "Deactivated" })
+            {
+                bool current = s == Model.AccountStatus;
+                bool blocked = isSelf && s != "Active";
+                <form asp-action="SetStatus" method="post">
+                    <input type="hidden" name="id" value="@Model.MemberId" />
+                    <input type="hidden" name="status" value="@s" />
+                    <button type="submit" aria-pressed="@(current ? "true" : "false")" disabled="@(current || blocked)">@(current ? s : ActionLabel(s))</button>
+                </form>
+            }
+        </div>
+        @if (isSelf)
+        {
+            <div class="status-hint">You cannot suspend or deactivate your own account. Ask another System Admin.</div>
+        }
+        else
+        {
+            <div class="status-hint">Suspended and Deactivated members cannot log in.</div>
+        }
+    </div>
+</section>
+
+<div class="cols">
+    <section class="card" aria-labelledby="acc-h">
+        <div class="card-body">
+            <h2 id="acc-h" class="h5 mb-3">Contact and account</h2>
+            <dl class="info">
+                <dt>E-mail</dt><dd>@Model.Text("Email")</dd>
+                <dt>Phone</dt><dd>@Dash("Phone")</dd>
+                <dt>University ID</dt><dd>@Model.Text("UniversityIDNo")</dd>
+                <dt>Academic rank</dt><dd>@Dash("AcademicRank")</dd>
+                <dt>Employment</dt><dd>@Dash("EmploymentStatus")</dd>
+                <dt>Faculty</dt><dd>@faculty</dd>
+                <dt>Access scopes</dt><dd>@(Model.AccessScopes.Count > 0 ? string.Join(", ", Model.AccessScopes) : "—")</dd>
+            </dl>
+            <div class="split-row">
+                <p>Forgot their password? Issue a new one-time password; they must change it at the next login.</p>
+                <form asp-action="ResetPassword" method="post">
+                    <input type="hidden" name="id" value="@Model.MemberId" />
+                    <button type="submit" class="btn btn-outline-secondary">Reset password</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <div class="stack">
+        @if (Model.IsInstructor)
+        {
+            <section class="role-card" aria-labelledby="instr-h">
+                <div class="role-head"><h2 id="instr-h">Academic Instructor</h2><span>Assigned</span></div>
+                <div class="facts">
+                    <div class="fact"><div class="fact-label">Research area</div><div class="fact-value">@Dash("ResearchArea")</div></div>
+                    <div class="fact"><div class="fact-label">Office</div><div class="fact-value">@Dash("OfficeLocation")</div></div>
+                    <div class="fact"><div class="fact-label">Teaching load</div><div class="fact-value">@Dash("TeachingLoad")</div></div>
+                </div>
+            </section>
+        }
+        @if (Model.IsTeachingAssistant)
+        {
+            <section class="role-card" aria-labelledby="ta-h">
+                <div class="role-head"><h2 id="ta-h">Teaching Assistant</h2><span>Assigned</span></div>
+                <div class="facts">
+                    <div class="fact"><div class="fact-label">Level</div><div class="fact-value">@Dash("AssistantLevel")</div></div>
+                    <div class="fact"><div class="fact-label">Supervisor</div><div class="fact-value">@(supervisorName ?? "—") (ID @Dash("SupervisorID"))</div></div>
+                </div>
+            </section>
+        }
+        @if (Model.Has("DeanID"))
+        {
+            <section class="role-card" aria-labelledby="dean-h">
+                <div class="role-head"><h2 id="dean-h">Dean</h2><span>Assigned</span></div>
+                <div class="facts">
+                    <div class="fact"><div class="fact-label">Approval authority</div><div class="fact-value">@Dash("ApprovalAuthorityScope")</div></div>
+                </div>
+            </section>
+        }
+        @if (Model.Has("ManagementID"))
+        {
+            <section class="role-card" aria-labelledby="mgmt-h">
+                <div class="role-head"><h2 id="mgmt-h">University Management</h2><span>Assigned</span></div>
+                <div class="facts">
+                    <div class="fact"><div class="fact-label">Title</div><div class="fact-value">@Dash("ManagementTitle")</div></div>
+                    <div class="fact"><div class="fact-label">Decision level</div><div class="fact-value">@Dash("DecisionAuthorityLevel")</div></div>
+                    <div class="fact"><div class="fact-label">Scope</div><div class="fact-value">@Dash("GovernanceScope")</div></div>
+                </div>
+            </section>
+        }
+        @if (Model.Has("ReviewerID"))
+        {
+            <section class="role-card" aria-labelledby="rev-h">
+                <div class="role-head"><h2 id="rev-h">Curriculum Reviewer</h2><span>Assigned</span></div>
+                <div class="facts">
+                    <div class="fact"><div class="fact-label">Domain</div><div class="fact-value">@Dash("ReviewDomain")</div></div>
+                    <div class="fact"><div class="fact-label">Authority</div><div class="fact-value">@Dash("ReviewAuthorityLevel")</div></div>
+                </div>
+            </section>
+        }
+        @if (!Model.IsInstructor)
+        {
+            <div class="slot">
+                <div>
+                    <div class="slot-title">Academic Instructor</div>
+                    <div class="slot-text">Not assigned. Needs a research area, office and teaching load.</div>
+                </div>
+                <a asp-action="AssignInstructor" asp-route-id="@Model.MemberId" class="btn btn-primary">Make Instructor</a>
+            </div>
+        }
+        @if (!Model.IsTeachingAssistant)
+        {
+            <div class="slot">
+                <div>
+                    <div class="slot-title">Teaching Assistant</div>
+                    <div class="slot-text">Not assigned. Needs a supervising instructor.</div>
+                </div>
+                <a asp-action="AssignTeachingAssistant" asp-route-id="@Model.MemberId" class="btn btn-primary">Make Teaching Assistant</a>
+            </div>
+        }
+    </div>
+</div>

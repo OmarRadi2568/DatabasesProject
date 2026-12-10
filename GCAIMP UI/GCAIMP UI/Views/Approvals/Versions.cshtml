@@ -1,0 +1,61 @@
+@model List<GCAIMP_UI.ViewModels.ProgramVersionsVm>
+@{
+    ViewData["Title"] = "Curriculum versions";
+    string? faculty = ViewBag.FacultyName;
+}
+<p class="text-muted">@(faculty is null ? "You are not the dean of any faculty yet, so there are no versions to approve." : $"Draft versions of the programs of {faculty}. Approving a draft makes it the active version and archives the current one.")</p>
+@if (faculty != null && Model.Count == 0)
+{
+    <section class="panel"><p class="empty">Your faculty has no programs yet.</p></section>
+}
+<div class="stack">
+@foreach (var p in Model)
+{
+    <section class="role-card" aria-label="@p.ProgramName">
+        <div class="role-head">
+            <h2>@p.ProgramName</h2>
+            @if (p.Active is null)
+            {
+                <span class="pill pill-wait">No active version</span>
+            }
+            else
+            {
+                <span class="pill pill-ok">Active: @p.Active</span>
+            }
+        </div>
+        @if (p.Drafts.Count == 0)
+        {
+            <p class="empty">No draft version is waiting for approval.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Version</th><th>Academic year</th><th>Effective period</th><th>Courses</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var d in p.Drafts)
+                        {
+                            string confirm = $"Approve {d.VersionLabel} ({d.AcademicYear}) of {p.ProgramName}? It becomes the active version"
+                                + (p.Active is null ? "." : $" and {p.Active} is archived.");
+                            <tr>
+                                <td><span class="pill pill-warn">@d.VersionLabel · Draft</span></td>
+                                <td>@d.AcademicYear</td>
+                                <td>@(d.EffectivePeriod ?? "-")</td>
+                                <td>@d.CourseCount</td>
+                                <td class="text-end">
+                                    <form asp-action="ApproveVersion" method="post" data-confirm="@confirm" class="d-inline">
+                                        <input type="hidden" name="programId" value="@p.ProgramId" />
+                                        <input type="hidden" name="versionLabel" value="@d.VersionLabel" />
+                                        <input type="hidden" name="academicYear" value="@d.AcademicYear" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Approve and activate</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+</div>

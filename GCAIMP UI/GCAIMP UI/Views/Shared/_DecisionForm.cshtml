@@ -1,0 +1,49 @@
+@model GCAIMP_UI.ViewModels.DecisionVm
+@using GCAIMP_UI.ViewModels
+@{
+    // ViewData: "DecisionAction" (POST action), "DecisionTitle" (card header), "DecisionNote" (optional help text).
+    string action = (string)ViewData["DecisionAction"]!;
+}
+<section class="card" style="max-width: 760px" aria-labelledby="dec-h">
+    <div class="card-header" id="dec-h">@ViewData["DecisionTitle"]</div>
+    <div class="card-body">
+        @if (ViewData["DecisionNote"] is string note)
+        {
+            <p class="text-muted small">@note</p>
+        }
+        <form asp-action="@action" method="post" novalidate data-decision
+              data-confirm="Record this decision? It cannot be changed afterwards.">
+            <input type="hidden" asp-for="ItemId" />
+            @if (ViewData["ProgramId"] is int pid)
+            {
+                <input type="hidden" name="programId" value="@pid" />
+            }
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">Decision</legend>
+                <div class="choice" role="radiogroup" aria-label="Decision">
+                    @foreach (var d in DecisionVm.Decisions)
+                    {
+                        string id = "dec-" + d.Replace(" ", "-");
+                        <input type="radio" name="Decision" id="@id" value="@d" checked="@(Model.Decision == d)" />
+                        <label for="@id">@d</label>
+                    }
+                </div>
+                <div><span asp-validation-for="Decision" class="text-danger"></span></div>
+            </fieldset>
+            <div class="mb-3">
+                <label asp-for="Comments" class="form-label"></label>
+                <textarea asp-for="Comments" class="form-control" rows="3" maxlength="1000"></textarea>
+                <div class="form-text" data-comments-hint>Required when you reject or return; optional for an approval.</div>
+                <span asp-validation-for="Comments" class="text-danger"></span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Record decision</button>
+                @if (ViewData["CancelUrl"] is string cancel)
+                {
+                    <a href="@cancel" class="btn btn-outline-secondary">Cancel</a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
