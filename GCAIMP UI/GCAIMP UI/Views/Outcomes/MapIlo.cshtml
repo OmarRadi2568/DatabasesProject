@@ -1,0 +1,82 @@
+@model GCAIMP_UI.ViewModels.MapIloVm
+@using GCAIMP_UI.Services
+@{
+    var course = (GCAIMP_UI.Models.Course)ViewBag.Course;
+    var ilo = (GCAIMP_UI.Models.Ilo)ViewBag.Ilo;
+    var options = (List<PloOption>)ViewBag.PloOptions;
+    var existing = (List<GCAIMP_UI.ViewModels.MappingRow>)ViewBag.Existing;
+    ViewData["Title"] = "Map ILO to PLO";
+}
+<a asp-action="Ilos" asp-route-courseCode="@course.CourseCode" class="back-link">← Back to @course.CourseCode learning outcomes</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">@course.CourseCode @ilo.Ilocode → program learning outcome</div>
+    <div class="card-body">
+        <dl class="info mb-3">
+            <dt>ILO</dt><dd>@ilo.Ilostatement</dd>
+            <dt>Cognitive level</dt><dd>@(ilo.CognitiveLevel ?? "-")</dd>
+            <dt>Already mapped to</dt>
+            <dd>
+                @if (existing.Count == 0) { <span class="text-muted">Nothing yet</span> }
+                @foreach (var m in existing)
+                {
+                    <div>@m.PloCode <span class="text-muted">(@m.ProgramName, @m.CoverageLevel)</span> · <partial name="_MappingStatus" model="m.Status" /></div>
+                }
+            </dd>
+        </dl>
+        <p class="text-muted small">@ViewBag.Rule A new mapping is Pending until a curriculum reviewer approves or rejects it. All fields are required.</p>
+
+        @if (options.Count == 0)
+        {
+            <p class="empty">There is no PLO you can map this ILO to yet: the program has no program learning outcomes. Ask your dean to add them.</p>
+        }
+        else
+        {
+            <form asp-action="MapIlo" method="post" novalidate>
+                <input type="hidden" asp-for="CourseCode" />
+                <input type="hidden" asp-for="IloCode" />
+                <div class="mb-3">
+                    <label asp-for="Plo" class="form-label"></label>
+                    <select asp-for="Plo" class="form-select">
+                        <option value="">Choose a PLO</option>
+                        @foreach (var g in options.GroupBy(o => o.ProgramName))
+                        {
+                            <optgroup label="@g.Key">
+                                @foreach (var o in g)
+                                {
+                                    <option value="@o.Value" selected="@(Model.Plo == o.Value)">@o.PloCode · @o.Statement</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                    <span asp-validation-for="Plo" class="text-danger"></span>
+                </div>
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">Coverage level</legend>
+                    <div class="choice" role="radiogroup" aria-label="Coverage level">
+                        @foreach (var l in OutcomeQueries.CoverageLevels)
+                        {
+                            <input type="radio" name="CoverageLevel" id="cov-@l" value="@l" checked="@(Model.CoverageLevel == l)" />
+                            <label for="cov-@l">@l</label>
+                        }
+                    </div>
+                    <div class="form-text">How far this course takes the PLO: first met, practised further, or fully achieved.</div>
+                    <div><span asp-validation-for="CoverageLevel" class="text-danger"></span></div>
+                </fieldset>
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">Assessment point</legend>
+                    <div class="choice" role="radiogroup" aria-label="Assessment point">
+                        @foreach (var v in new[] { "Yes", "No" })
+                        {
+                            <input type="radio" name="AssessmentPoint" id="ap-@v" value="@v" checked="@(Model.AssessmentPoint == v)" />
+                            <label for="ap-@v">@v</label>
+                        }
+                    </div>
+                    <div class="form-text">Yes when this ILO is where the PLO is formally assessed.</div>
+                    <div><span asp-validation-for="AssessmentPoint" class="text-danger"></span></div>
+                </fieldset>
+                <button type="submit" class="btn btn-primary">Submit mapping</button>
+                <a asp-action="Ilos" asp-route-courseCode="@course.CourseCode" class="btn btn-link">Cancel</a>
+            </form>
+        }
+    </div>
+</div>

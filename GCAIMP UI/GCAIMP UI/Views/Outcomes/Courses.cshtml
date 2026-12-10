@@ -1,0 +1,37 @@
+@model List<GCAIMP_UI.ViewModels.MyCourseRow>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "My courses";
+}
+<div class="note mb-3">@Icons.Get("info") <span>These are the courses you teach in the current or a future semester. Open a course to add its intended learning outcomes (ILOs) and map them to program learning outcomes (PLOs).</span></div>
+
+<section class="panel" aria-labelledby="courses-h">
+    <h2 id="courses-h" class="section-title mb-3">Your courses · @Model.Count @(Model.Count == 1 ? "course" : "courses")</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="empty">You do not teach any course in the current or a future semester, so there are no learning outcomes to manage. Ask a System Admin if one of your course offerings is missing.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Course</th><th>Type</th><th>You teach it in</th><th>ILOs</th><th>Mappings</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td><span class="num">@c.CourseCode</span><div class="small text-muted">@c.Title</div></td>
+                            <td class="small">@c.TypeLabel</td>
+                            <td class="small">@string.Join(", ", c.Terms)</td>
+                            <td>@c.IloCount</td>
+                            <td>@c.MappingCount</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Ilos" asp-route-courseCode="@c.CourseCode" class="btn btn-sm btn-primary">Open ILOs</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

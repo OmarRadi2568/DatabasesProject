@@ -90,12 +90,33 @@
                         </ul>
                     </div>
                 }
+                @if (User.IsInRole("Instructor"))
+                {
+                    <div>
+                        <div class="nav-heading">Learning outcomes</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Outcomes/Courses", "Outcomes/Ilos", "Outcomes/AddIlo", "Outcomes/EditIlo", "Outcomes/MapIlo")" aria-current="@Aria("Outcomes/Courses")" asp-controller="Outcomes" asp-action="Courses">@Icons.Get("target") My courses</a></li>
+                            <li><a class="nav-item-link @Active("Outcomes/Mappings")" aria-current="@Aria("Outcomes/Mappings")" asp-controller="Outcomes" asp-action="Mappings">@Icons.Get("link") My mappings</a></li>
+                            <li><a class="nav-item-link @Active("Outcomes/Offerings", "Outcomes/RecordAssessment", "Outcomes/Assessments")" aria-current="@Aria("Outcomes/Offerings")" asp-controller="Outcomes" asp-action="Offerings">@Icons.Get("clipboard") My offerings</a></li>
+                            <li><a class="nav-item-link @Active("Outcomes/Unmet", "Outcomes/CorrectiveAction", "Outcomes/Trend")" aria-current="@Aria("Outcomes/Unmet")" asp-controller="Outcomes" asp-action="Unmet">@Icons.Get("alert") Unmet assessments</a></li>
+                        </ul>
+                    </div>
+                }
                 @if (User.IsInRole("CurriculumReviewer"))
                 {
                     <div>
                         <div class="nav-heading">Reviews</div>
                         <ul class="nav-group">
                             <li><a class="nav-item-link @Active("Reviews/Pending", "Reviews/Decide")" aria-current="@Aria("Reviews/Pending")" asp-controller="Reviews" asp-action="Pending">@Icons.Get("check") Pending proposals</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="nav-heading">Outcomes review</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("OutcomeReview/Pending")" aria-current="@Aria("OutcomeReview/Pending")" asp-controller="OutcomeReview" asp-action="Pending">@Icons.Get("link") Pending mappings</a></li>
+                            <li><a class="nav-item-link @Active("OutcomeReview/Map")" aria-current="@Aria("OutcomeReview/Map")" asp-controller="OutcomeReview" asp-action="Map">@Icons.Get("grid") Curriculum map</a></li>
+                            <li><a class="nav-item-link @Active("OutcomeReview/Uncovered")" aria-current="@Aria("OutcomeReview/Uncovered")" asp-controller="OutcomeReview" asp-action="Uncovered">@Icons.Get("target") Uncovered PLOs</a></li>
+                            <li><a class="nav-item-link @Active("OutcomeReview/Attainment")" aria-current="@Aria("OutcomeReview/Attainment")" asp-controller="OutcomeReview" asp-action="Attainment">@Icons.Get("chart") PLO attainment</a></li>
                         </ul>
                     </div>
                 }

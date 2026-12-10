@@ -8,12 +8,12 @@ GCAIMP (GIU Curriculum and Academic Innovation Management Platform), a universit
 - **Milestone 2:** the SQL Server database, in `DatabasesProject/`.
 - **Milestone 3:** an ASP.NET Core MVC site on top of it, in `GCAIMP UI/GCAIMP UI/`.
 
-The assignment PDFs (Milestone 2 and Milestone 3) are not in the repository. `plan.md` holds the Component 1 plan (Academic Structure & Course Offerings), its decisions D1-D18 and its progress, with tick boxes. Keep it updated when finishing work.
+The assignment PDFs (Milestone 2 and Milestone 3) are not in the repository. `plan.md` holds the Component 1 plan (Academic Structure & Course Offerings, decisions D1-D18) and, after it, the Component 2 plan (Learning Outcomes & Assessment, decisions C2-1 to C2-18), with their progress in tick boxes. Keep it updated when finishing work.
 
 Layout:
 - `DatabasesProject/`: `tables.sql`, `procedures.sql` (procedures and table-valued functions), `Insertions.sql` (seed data), `executions.sql` (sample calls). No `USE` statements: they run against whichever database you pass.
 - `GCAIMP UI/GCAIMP UI/`: the web app (.NET 11, `RootNamespace` `GCAIMP_UI`). The solution file is `GCAIMP UI/GCAIMP UI.slnx`.
-- `tests/test-cases/`: manual black-box test cases, one file per component: `general-component.md`, `component-1.md`, `component-3.md`. There is no automated test project.
+- `tests/test-cases/`: manual black-box test cases, one file per component: `general-component.md`, `component-1.md`, `component-2.md`, `component-3.md`. There is no automated test project.
 
 ## Hooks and protected folders (`claude/.claude/`)
 
@@ -41,11 +41,13 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -E -Q "CREATE DATABASE [GCAIMP_Clean]"
 foreach ($f in 'tables','procedures','Insertions','executions') { sqlcmd -S "(localdb)\MSSQLLocalDB" -E -d GCAIMP_Clean -I -i "DatabasesProject\$f.sql" }
 ```
 
+With go-sqlcmd (the `winget` `Microsoft.Sqlcmd` package) `(localdb)\MSSQLLocalDB` does not resolve: run `SqlLocalDB info MSSQLLocalDB`, and pass its "Instance pipe name" (`np:\\.\pipe\LOCALDB#...\tsql\query`) to `-S` instead.
+
 Seed logins (from `Insertions.sql` and `executions.sql`):
 - System Admin: member 18, `amr.shawky@giu-demo.edu` / `Admin2026`.
 - Seeded members: `Welcome2026`, and they must change it at first login.
 
-`executions.sql` suspends member 1.
+`executions.sql` suspends member 15 and then re-activates them, so all 18 seeded members end Active.
 
 Component 1 rules use today's date: offerings and TA assignments are refused for semesters whose `EndDate` has passed, and `Services/SemesterService` picks the current semester the same way. So `executions.sql` step 1.18 (an offering in Winter 2026/2027) fails once that semester ends on 2027-01-31.
 
@@ -55,6 +57,7 @@ Component 1 rules use today's date: offerings and TA assignments are refused for
 - `Services/ProcedureRunner` calls the Milestone 2 stored procedures with ADO.NET:
   - `ExecAsync`: `EXEC` a procedure.
   - `SelectAsync`: `SELECT * FROM fn(@args)`, for table-valued functions such as `ViewMemberInfo` and `ViewMyProfile`.
+  - `ScalarAsync`: `SELECT dbo.fn(@args) AS Value`, for scalar functions such as `GetPLOAttainment`.
   - Every procedure returns a `ConfirmationMessage` column. `ProcResult.Succeeded` is true when that message contains "successfully".
   - New IDs come back as columns, for example `NewMemberID`.
   - SQL exceptions are logged and replaced by a generic message. Never show `ex.Message` to users.
@@ -69,7 +72,7 @@ Component 1 rules use today's date: offerings and TA assignments are refused for
 - **Sessions:** cookie auth (`GCAIMP.Auth`) with a server-side `MemoryTicketStore`. The cookie holds only a key, so logout really ends the session, and restarting the app logs everyone out.
 - **Sign-in:** always through `AuthSession.SignInAsync` / `RefreshAsync`, which add the role claims and a `pwstamp` claim (a fingerprint of the password hash).
 - **Every request:** `OnValidatePrincipal` re-reads the member. It signs them out with a TempData message if the account is no longer Active or `pwstamp` no longer matches. After changing your own password, call `RefreshAsync` with the new hash, or you sign yourself out.
-- **Roles:** come from `LoginUser`, plus `SystemAdmin` when `IsSystemAdmin` is set. `MembersController` and `AcademicController` (Component 1: programs, courses, offerings, TA assignment) are `[Authorize(Roles = "SystemAdmin")]`. `TeachingController` has `MyOfferings` (Instructor) and `SupportedOfferings` (TeachingAssistant).
+- **Roles:** come from `LoginUser`, plus `SystemAdmin` when `IsSystemAdmin` is set. `MembersController` and `AcademicController` (Component 1: programs, courses, offerings, TA assignment) are `[Authorize(Roles = "SystemAdmin")]`. `TeachingController` has `MyOfferings` (Instructor) and `SupportedOfferings` (TeachingAssistant). Component 2: `OutcomesController` (Instructor; ILOs, mappings, assessments, corrective actions; split into `OutcomesController.cs` and `OutcomesController.Assessments.cs`) and `OutcomeReviewController` (CurriculumReviewer; own-faculty programs only). Their ownership and business rules are checked in C# before the procedure runs (`Services/OutcomeQueries`).
 - **Forced change:** an inline middleware sends anyone with `MustChangePassword=1` to `/Account/ChangePassword`.
 - **Throttling:** `AttemptThrottle` (`IMemoryCache`) limits failed logins per e-mail (10 per 15 minutes) and wrong setup codes per IP (30 per 15 minutes).
 - **Security headers** are added in middleware.

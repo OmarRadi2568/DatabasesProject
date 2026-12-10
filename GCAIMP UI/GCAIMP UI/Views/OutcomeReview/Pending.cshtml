@@ -1,0 +1,48 @@
+@model List<GCAIMP_UI.Services.PendingMappingRow>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "Pending mappings";
+}
+<div class="note mb-3">@Icons.Get("info") <span>Instructors map their course ILOs to program learning outcomes. Approve a mapping to add it to the program's curriculum map, or reject it. Decisions are final.</span></div>
+
+<section class="panel" aria-labelledby="pend-h">
+    <h2 id="pend-h" class="section-title mb-3">Awaiting your review · @Model.Count @(Model.Count == 1 ? "mapping" : "mappings")</h2>
+    @if (!(bool)ViewBag.HasPrograms)
+    {
+        <p class="empty">Your faculty has no programs yet, so there is nothing to review.</p>
+    }
+    else if (Model.Count == 0)
+    {
+        <p class="empty">No mapping of your faculty's programs is waiting for a review.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Course ILO</th><th>Program PLO</th><th>Coverage</th><th>Assessment point</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td class="num">@m.MappingId</td>
+                            <td><b>@m.CourseCode @m.IloCode</b><div class="small text-muted">@m.IloStatement</div></td>
+                            <td><b>@m.PloCode</b> <span class="small text-muted">· @m.ProgramName</span><div class="small text-muted">@m.PloStatement</div></td>
+                            <td>@m.CoverageLevel</td>
+                            <td>@(m.IsAssessmentPoint ? "Yes" : "No")</td>
+                            <td class="text-end text-nowrap">
+                                <form asp-action="Decide" method="post" class="d-inline" data-confirm="Approve mapping #@m.MappingId? Decisions are final.">
+                                    <input type="hidden" name="mappingId" value="@m.MappingId" />
+                                    <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-primary">Approve</button>
+                                </form>
+                                <form asp-action="Decide" method="post" class="d-inline" data-confirm="Reject mapping #@m.MappingId? Decisions are final, and the instructor cannot submit the same mapping again.">
+                                    <input type="hidden" name="mappingId" value="@m.MappingId" />
+                                    <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

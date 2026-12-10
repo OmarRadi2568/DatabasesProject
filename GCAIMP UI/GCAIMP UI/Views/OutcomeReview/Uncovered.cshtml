@@ -1,0 +1,45 @@
+@model List<GCAIMP_UI.ViewModels.PloInfo>
+@{
+    ViewData["Title"] = "Uncovered PLOs";
+    ViewData["PickAction"] = "Uncovered";
+    ViewData["PickButton"] = "Show PLOs";
+    var program = ViewBag.Program as GCAIMP_UI.Models.Program;
+}
+<partial name="_ProgramPicker" />
+
+@if (program is null)
+{
+    @if ((bool)ViewBag.HasPrograms)
+    {
+        <section class="panel"><p class="empty">Choose a program above to see the PLOs that no approved mapping covers.</p></section>
+    }
+}
+else
+{
+    <section class="panel" aria-labelledby="unc-h">
+        <h2 id="unc-h" class="section-title mb-3">@program.ProgramName · @Model.Count uncovered @(Model.Count == 1 ? "PLO" : "PLOs")</h2>
+        @if ((int)ViewBag.PloCount == 0)
+        {
+            <p class="empty">@program.ProgramName has no program learning outcomes (PLOs) yet.</p>
+        }
+        else if (Model.Count == 0)
+        {
+            <p class="empty">Every PLO of @program.ProgramName is covered by at least one approved mapping.</p>
+        }
+        else
+        {
+            <p class="small text-muted">No approved mapping covers these PLOs. Pending or rejected mappings do not count.</p>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>PLO</th><th>Statement</th><th>Category</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr><td class="num">@p.Code</td><td>@p.Statement</td><td>@(p.Category ?? "-")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

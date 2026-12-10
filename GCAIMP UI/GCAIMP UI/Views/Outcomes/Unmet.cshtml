@@ -1,0 +1,41 @@
+@model List<GCAIMP_UI.ViewModels.UnmetRow>
+@using GCAIMP_UI.Services
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Unmet assessments";
+}
+<div class="note mb-3">@Icons.Get("info") <span>Assessments in your offerings, from any semester, where the attained value was below the target. Add a corrective action to say what you will change, and edit it whenever you like. Use Trend to see whether results improved in later semesters.</span></div>
+
+<section class="panel" aria-labelledby="un-h">
+    <h2 id="un-h" class="section-title mb-3">Below target · @Model.Count @(Model.Count == 1 ? "assessment" : "assessments")</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="empty">No unmet assessments: none of the assessments recorded in your offerings is below its target.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Course ILO</th><th>Semester</th><th>Instrument</th><th>Target</th><th>Attained</th><th>Corrective action</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model)
+                    {
+                        <tr>
+                            <td class="num">@u.AssessmentId</td>
+                            <td><b>@u.CourseCode @u.IloCode</b><div class="small text-muted">@u.IloStatement</div></td>
+                            <td class="small">@u.SemesterLabel<div class="text-muted">Section @u.SectionId</div></td>
+                            <td>@u.Instrument</td>
+                            <td>@Pct.Of(u.Target)%</td>
+                            <td><span class="met-no">@Pct.Of(u.Attained)%</span></td>
+                            <td>@if (string.IsNullOrWhiteSpace(u.CorrectiveAction)) { <span class="pill pill-warn">None yet</span> } else { @u.CorrectiveAction }</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="CorrectiveAction" asp-route-assessmentId="@u.AssessmentId" class="btn btn-sm @(string.IsNullOrWhiteSpace(u.CorrectiveAction) ? "btn-primary" : "btn-outline-secondary")">@(string.IsNullOrWhiteSpace(u.CorrectiveAction) ? "Add action" : "Edit action")</a>
+                                <a asp-action="Trend" asp-route-courseCode="@u.CourseCode" asp-route-iloCode="@u.IloCode" class="btn btn-sm btn-link">Trend</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

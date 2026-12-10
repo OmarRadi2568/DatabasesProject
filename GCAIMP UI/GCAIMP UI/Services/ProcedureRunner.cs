@@ -48,6 +48,15 @@ public class ProcedureRunner
         return RunAsync($"SELECT * FROM {function}({list})", CommandType.Text, args);
     }
 
+    /// <summary>SELECT dbo.fn(@args) AS Value, for scalar functions such as GetPLOAttainment.
+    /// The value is in the "Value" column of the only row (null when the function returns NULL).</summary>
+    public Task<ProcResult> ScalarAsync(string function, object? args = null)
+    {
+        var props = args?.GetType().GetProperties() ?? Array.Empty<System.Reflection.PropertyInfo>();
+        string list = string.Join(", ", props.Select(p => "@" + p.Name));
+        return RunAsync($"SELECT dbo.{function}({list}) AS Value", CommandType.Text, args);
+    }
+
     private async Task<ProcResult> RunAsync(string text, CommandType type, object? args)
     {
         try

@@ -1,0 +1,51 @@
+@model List<GCAIMP_UI.ViewModels.AssessmentRow>
+@using GCAIMP_UI.Services
+@using GCAIMP_UI.ViewModels
+@{
+    var o = (OfferingInfo)ViewBag.Offering;
+    ViewData["Title"] = "Offering assessments";
+}
+<a asp-action="Offerings" class="back-link">← Back to My offerings</a>
+<section class="panel" aria-labelledby="as-h">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <p class="eyebrow mb-1">@o.SemesterLabel · section @o.SectionId</p>
+            <h2 id="as-h" class="section-title">@o.CourseCode @o.CourseTitle · @Model.Count @(Model.Count == 1 ? "assessment" : "assessments")</h2>
+        </div>
+        <a asp-action="RecordAssessment" asp-route-courseCode="@o.CourseCode" asp-route-semesterId="@o.SemesterId" asp-route-sectionId="@o.SectionId" class="btn btn-primary">Record assessment</a>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p class="empty">No assessments recorded yet for this offering. Use Record assessment to add the first one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>ILO</th><th>Instrument</th><th>Mapping</th><th>Target</th><th>Attained</th><th>Sample</th><th>Result</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="num">@a.AssessmentId</td>
+                            <td><b>@a.IloCode</b></td>
+                            <td>@a.Instrument</td>
+                            <td class="small">#@a.MappingId · @a.PloCode</td>
+                            <td>@Pct.Of(a.Target)%</td>
+                            <td>@Pct.Of(a.Attained)%</td>
+                            <td>@(a.SampleSize?.ToString() ?? "-")</td>
+                            <td>@if (a.Met) { <span class="pill pill-ok">Met</span> } else { <span class="pill pill-bad">Not met</span> }</td>
+                            <td class="text-end text-nowrap">
+                                @if (!a.Met)
+                                {
+                                    <a asp-action="CorrectiveAction" asp-route-assessmentId="@a.AssessmentId" class="btn btn-sm btn-outline-secondary">@(string.IsNullOrWhiteSpace(a.CorrectiveAction) ? "Add corrective action" : "Edit corrective action")</a>
+                                }
+                                <a asp-action="Trend" asp-route-courseCode="@o.CourseCode" asp-route-iloCode="@a.IloCode" class="btn btn-sm btn-link">Trend</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

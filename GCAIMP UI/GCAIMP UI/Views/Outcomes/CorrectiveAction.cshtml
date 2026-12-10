@@ -1,0 +1,30 @@
+@model GCAIMP_UI.ViewModels.CorrectiveActionVm
+@using GCAIMP_UI.ViewModels
+@{
+    var a = (GCAIMP_UI.Models.OutcomeAssessment)ViewBag.Assessment;
+    bool had = !string.IsNullOrWhiteSpace(a.CorrectiveAction);
+    ViewData["Title"] = had ? "Edit corrective action" : "Add corrective action";
+}
+<a asp-action="Unmet" class="back-link">← Back to Unmet assessments</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">Assessment #@a.AssessmentId · @a.CourseCode @a.Ilocode</div>
+    <div class="card-body">
+        <dl class="info mb-3">
+            <dt>ILO</dt><dd>@a.Ilo.Ilostatement</dd>
+            <dt>Semester</dt><dd>@a.CourseOffering.Semester.SemesterName @a.CourseOffering.Semester.AcademicYear · section @a.SectionId</dd>
+            <dt>Instrument</dt><dd>@a.Instrument</dd>
+            <dt>Result</dt><dd><span class="met-no">@Pct.Of(a.AttainedValue)%</span> attained against a target of @Pct.Of(a.TargetThreshold)% · <span class="pill pill-bad">Not met</span></dd>
+        </dl>
+        <form asp-action="CorrectiveAction" method="post" novalidate>
+            <input type="hidden" asp-for="AssessmentId" />
+            <div class="mb-3">
+                <label asp-for="CorrectiveAction" class="form-label"></label>
+                <textarea asp-for="CorrectiveAction" class="form-control" rows="4" maxlength="1000" placeholder="e.g. Add two guided debugging labs"></textarea>
+                <div class="form-text">What you will change so students reach the target next time. Required, at most 1000 characters. You can edit it later.</div>
+                <span asp-validation-for="CorrectiveAction" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">@(had ? "Save changes" : "Add corrective action")</button>
+            <a asp-action="Unmet" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

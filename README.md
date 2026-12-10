@@ -78,14 +78,16 @@ Each role sees only its own menu links. Other roles get *Access denied*.
 | Instructor | Teaching | "My course offerings": the offerings you teach, per semester |
 | Teaching Assistant | Teaching | "Supported offerings": the offerings you support, grouped by semester, newest first |
 | Instructor | Proposals | Submit a modification proposal, list your own, view its history, revise it |
+| Instructor | Learning outcomes | "My courses" (courses you teach now or next): add and edit their ILOs, map an ILO to a PLO, list your mappings with their status. "My offerings" (any semester): record ILO assessments and list them per offering. "Unmet assessments": add or edit a corrective action and see the trend of an ILO over semesters |
 | Curriculum Reviewer | Reviews | List pending proposals (optionally by program), record a decision |
+| Curriculum Reviewer | Outcomes review | For your faculty's programs: approve or reject pending ILO-to-PLO mappings, curriculum map (matrix or table, with a coverage summary), uncovered PLOs, PLO attainment per semester |
 | Dean | Approvals | Decide on pending proposals, approve curriculum versions |
 | University Management | University | Decide on escalated proposals |
 
 ## Architecture
 
 - **Data access is mixed on purpose.**
-  - `Services/ProcedureRunner` calls the Milestone 2 stored procedures with ADO.NET. `ExecAsync` runs a procedure and `SelectAsync` runs `SELECT * FROM fn(...)` for table-valued functions.
+  - `Services/ProcedureRunner` calls the Milestone 2 stored procedures with ADO.NET. `ExecAsync` runs a procedure and `SelectAsync` runs `SELECT * FROM fn(...)` for table-valued functions, and `ScalarAsync` runs `SELECT dbo.fn(...)` for scalar functions such as `GetPLOAttainment`.
   - Every procedure returns a `ConfirmationMessage` column. A call succeeds when the message contains "successfully".
   - SQL errors are logged and replaced by a generic message. Users never see exception text.
   - `Models/GcaimpContext` (EF Core, scaffolded) is used only for plain table reads such as lookups and dropdowns.

@@ -58,3 +58,18 @@ Component 1 - who to use for what
   Active instructors offered: 4, 5, 6, 7, 14, 16. Active TAs offered: 8, 9, 10, 17 (each shown with their supervisor).
 - "My course offerings" (semester picker):  Instructor 4 teaches CSEN301 and CSEN330 in Winter 2026/2027.
 - "Supported offerings" (grouped by semester):  TA 8 supports 3 offerings in Winter 2026/2027 and 1 in Winter 2025/2026.
+
+Component 2 - who to use for what
+- ILOs and mappings (sidebar "Learning outcomes" > My courses / My mappings): Instructor 4 (CSEN301, CSEN330 in Winter 2026/2027).
+  Only courses taught in the current or a future semester can get ILOs or mappings. A core course maps to its own program's PLOs;
+  an elective (Instructor 14, CSEN310) maps to the PLOs of any program in the instructor's faculty.
+- Record assessments (My offerings, any semester) and corrective actions (Unmet assessments): Instructor 4 has unmet assessments 2 and 14;
+  Instructor 14 has unmet assessment 7. Instructor 16 teaches nothing (empty pages).
+- Review mappings, curriculum map, uncovered PLOs, PLO attainment (sidebar "Outcomes review"): Curriculum Reviewer 13 or 14
+  (Informatics: BSc Computer Science, BSc Data Science, MSc Artificial Intelligence). Mapping 15 is pending.
+  Reviewer 16 sees Engineering. Business Informatics has no seeded reviewer (mapping 13 there is pending).
+
+Starting data (Component 2)
+- Mappings 1-15: 9 is Rejected, 13 and 15 are Pending, the rest Approved. Assessments 1-14; unmet: 2, 4, 7, 10, 12, 14.
+- BSc Computer Science attainment: PLO1 66.67% / 100% / 0% and PLO2 0% / 50% / 100% in Winter 2025/2026, Spring 2025/2026, Winter 2026/2027.
+  Uncovered PLOs: BSc Computer Science PLO4 and PLO5.

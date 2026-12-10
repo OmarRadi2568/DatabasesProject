@@ -15,9 +15,11 @@ namespace GCAIMP_UI.Controllers
         private readonly ProcedureRunner _proc;
         private readonly ProposalQueries _queries;
         private readonly SemesterService _semesters;
+        private readonly OutcomeQueries _outcomes;
 
-        public HomeController(GcaimpContext db, ProcedureRunner proc, ProposalQueries queries, SemesterService semesters)
+        public HomeController(GcaimpContext db, ProcedureRunner proc, ProposalQueries queries, SemesterService semesters, OutcomeQueries outcomes)
         {
+            _outcomes = outcomes;
             _db = db;
             _proc = proc;
             _queries = queries;
@@ -54,6 +56,14 @@ namespace GCAIMP_UI.Controllers
                 int returned = (await _queries.ListMineAsync(me)).Count(p => p.Status == ProposalStatus.Returned);
                 cards.Add(new RoleCard("My proposals", Plural(returned, "proposal was", "proposals were") + " returned to you for revision.", returned, "Proposals", "Mine", "list"));
                 cards.Add(new RoleCard("Submit a proposal", "Propose a change to a course or a curriculum version.", -1, "Proposals", "Submit", "file-plus"));
+
+                // Component 2: learning outcomes and assessments.
+                var unmetRows = (await _proc.SelectAsync("ViewUnmetAssessments", new { InstructorID = me })).Rows;
+                int unmet = unmetRows.Count;
+                int withoutAction = unmetRows.Count(r => string.IsNullOrWhiteSpace(r["CorrectiveAction"] as string));
+                cards.Add(new RoleCard("Unmet assessments", Plural(unmet, "assessment", "assessments") + $" in your offerings missed the target ({withoutAction} without a corrective action).", unmet, "Outcomes", "Unmet", "alert"));
+                int courses = (await _outcomes.MyCourseCodesAsync(me)).Count;
+                cards.Add(new RoleCard("Learning outcomes", $"Add and map the ILOs of the {Plural(courses, "course", "courses")} you teach now or next.", courses, "Outcomes", "Courses", "target"));
             }
             if (User.IsInRole("CurriculumReviewer"))
             {
@@ -64,6 +74,10 @@ namespace GCAIMP_UI.Controllers
                     foreach (var r in (await _proc.SelectAsync("ViewPendingProposals", new { ProgramID = pid })).Rows)
                         pending.Add(Convert.ToInt32(r["ProposalID"]));
                 cards.Add(new RoleCard("Pending proposals", Plural(pending.Count, "proposal awaits", "proposals await") + " a review in your faculty's programs.", pending.Count, "Reviews", "Pending", "check"));
+
+                // Component 2: outcome mappings waiting for a review.
+                int mappings = (await _outcomes.PendingMappingsAsync(programIds)).Count;
+                cards.Add(new RoleCard("Pending mappings", Plural(mappings, "ILO-to-PLO mapping awaits", "ILO-to-PLO mappings await") + " your review.", mappings, "OutcomeReview", "Pending", "link"));
             }
             if (User.IsInRole("Dean"))
             {

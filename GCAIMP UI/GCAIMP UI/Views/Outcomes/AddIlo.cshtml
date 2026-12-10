@@ -1,0 +1,14 @@
+@model GCAIMP_UI.ViewModels.IloVm
+@{
+    var course = (GCAIMP_UI.Models.Course)ViewBag.Course;
+    ViewData["Title"] = "Add ILO";
+    ViewData["IloAction"] = "AddIlo";
+}
+<a asp-action="Ilos" asp-route-courseCode="@course.CourseCode" class="back-link">← Back to @course.CourseCode learning outcomes</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">New intended learning outcome · @course.CourseCode @course.Title</div>
+    <div class="card-body">
+        <p class="text-muted small">All fields are required.</p>
+        <partial name="_IloForm" model="Model" view-data="ViewData" />
+    </div>
+</div>

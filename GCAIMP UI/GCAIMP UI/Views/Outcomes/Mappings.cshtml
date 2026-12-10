@@ -1,0 +1,35 @@
+@model List<GCAIMP_UI.ViewModels.MappingRow>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "My mappings";
+}
+<div class="note mb-3">@Icons.Get("info") <span>Mappings of the ILOs of the courses you teach now or next. A curriculum reviewer approves or rejects each Pending mapping; only approved mappings appear on the program's curriculum map.</span></div>
+
+<section class="panel" aria-labelledby="map-h">
+    <h2 id="map-h" class="section-title mb-3">@Model.Count @(Model.Count == 1 ? "mapping" : "mappings") · @Model.Count(m => m.Status == "Pending") pending</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="empty">You have no mappings yet. Open <a asp-action="Courses">My courses</a>, choose a course and use Map to PLO on one of its ILOs.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Course · ILO</th><th>Program · PLO</th><th>Coverage</th><th>Assessment point</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td class="num">@m.MappingId</td>
+                            <td><a asp-action="Ilos" asp-route-courseCode="@m.CourseCode">@m.CourseCode</a> @m.IloCode</td>
+                            <td>@m.PloCode <div class="small text-muted">@m.ProgramName</div></td>
+                            <td>@m.CoverageLevel</td>
+                            <td>@(m.IsAssessmentPoint ? "Yes" : "No")</td>
+                            <td><partial name="_MappingStatus" model="m.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

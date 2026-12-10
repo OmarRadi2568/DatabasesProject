@@ -101,3 +101,36 @@ document.querySelectorAll('form[data-type-form]').forEach(function (form) {
     form.querySelectorAll('input[name="CourseType"]').forEach(function (r) { r.addEventListener('change', update); });
     update();
 });
+
+// Curriculum map: switch between the matrix and the table view on the same page (both show without JavaScript).
+document.querySelectorAll('[data-view-toggle]').forEach(function (toggle) {
+    var views = document.querySelectorAll('[data-view]');
+    function update() {
+        var picked = toggle.querySelector('input:checked');
+        views.forEach(function (v) { v.hidden = !!picked && v.getAttribute('data-view') !== picked.value; });
+    }
+    toggle.querySelectorAll('input').forEach(function (r) { r.addEventListener('change', update); });
+    update();
+});
+
+// Record assessment: the mapping list shows only the mappings of the chosen ILO, with a hint when there are none.
+document.querySelectorAll('form[data-assessment-form]').forEach(function (form) {
+    var ilo = form.querySelector('select[name="IloCode"]');
+    var mapping = form.querySelector('select[name="MappingId"]');
+    var hint = form.querySelector('[data-no-mapping]');
+    var options = Array.prototype.slice.call(mapping.querySelectorAll('option[data-ilo]'));
+    function update() {
+        var shown = 0;
+        options.forEach(function (o) {
+            var match = !!ilo.value && o.getAttribute('data-ilo') === ilo.value;
+            o.hidden = !match; o.disabled = !match;
+            if (match) shown++;
+            if (!match && o.selected) mapping.value = '';
+        });
+        if (shown === 1 && !mapping.value) options.filter(function (o) { return !o.disabled; })[0].selected = true;
+        if (hint) hint.hidden = !ilo.value || shown > 0;
+        mapping.disabled = !ilo.value || shown === 0;
+    }
+    ilo.addEventListener('change', update);
+    update();
+});

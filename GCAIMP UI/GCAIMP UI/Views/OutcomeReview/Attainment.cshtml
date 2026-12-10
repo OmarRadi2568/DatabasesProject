@@ -1,0 +1,66 @@
+@model List<GCAIMP_UI.ViewModels.AttainmentRow>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "PLO attainment";
+    ViewData["PickAction"] = "Attainment";
+    ViewData["PickButton"] = "Show attainment";
+    var program = ViewBag.Program as GCAIMP_UI.Models.Program;
+    var semester = ViewBag.Semester as GCAIMP_UI.Models.Semester;
+}
+@if (semester is null)
+{
+    <section class="panel"><p class="empty">No semester exists yet, so there is no attainment to show.</p></section>
+}
+else
+{
+    <partial name="_ProgramPicker" />
+
+    @if (program is null)
+    {
+        @if ((bool)ViewBag.HasPrograms)
+        {
+            <section class="panel"><p class="empty">Choose a program above to see the attainment of its PLOs in @SemesterService.Label(semester).</p></section>
+        }
+    }
+    else
+    {
+        <section class="panel" aria-labelledby="att-h">
+            <h2 id="att-h" class="section-title mb-3">@program.ProgramName · @SemesterService.Label(semester)</h2>
+            @if (Model.Count == 0)
+            {
+                <p class="empty">@program.ProgramName has no program learning outcomes (PLOs) yet, so there is no attainment to show.</p>
+            }
+            else
+            {
+                <p class="small text-muted">Attainment rate = the share of this semester's ILO assessments, linked to the PLO through its mappings, that met their target.</p>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>PLO</th><th>Statement</th><th style="min-width: 220px">Attainment rate</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model)
+                            {
+                                <tr>
+                                    <td class="num">@r.PloCode</td>
+                                    <td>@r.Statement@if (r.Category != null) { <div class="small text-muted">@r.Category</div> }</td>
+                                    <td>
+                                        @if (r.Rate is decimal rate)
+                                        {
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="meter" role="img" aria-label="@r.RateText"><span style="width: @(Math.Clamp(rate, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+                                                <b>@r.RateText</b>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">@r.RateText</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+}

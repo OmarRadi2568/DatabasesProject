@@ -1,0 +1,45 @@
+@model List<GCAIMP_UI.Services.OfferingInfo>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "My offerings";
+    var counts = (Dictionary<string, (int Count, int Unmet)>)ViewBag.Counts;
+}
+<div class="note mb-3">@Icons.Get("info") <span>Record how well students reached an ILO in any offering you teach, in any semester. Each assessment counts towards a PLO through one of the ILO's mappings.</span></div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel"><p class="empty">You do not teach any course offering, so there is nothing to assess. Ask a System Admin if one of your offerings is missing.</p></section>
+}
+else
+{
+    @foreach (var g in Model.GroupBy(o => o.SemesterLabel))
+    {
+        var first = g.First();
+        <section class="panel mb-4" aria-label="@g.Key">
+            <h2 class="section-title mb-3">@g.Key
+                @if (first.Ended) { <span class="pill pill-info ms-2">Ended</span> } else if (first.SemesterStart > SemesterService.Today) { <span class="pill pill-wait ms-2">Upcoming</span> } else { <span class="pill pill-ok ms-2">Current</span> }
+            </h2>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Course</th><th>Section</th><th>Assessments</th><th>Unmet</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var o in g)
+                        {
+                            var c = counts.GetValueOrDefault($"{o.CourseCode}|{o.SemesterId}|{o.SectionId}");
+                            <tr>
+                                <td><span class="num">@o.CourseCode</span><div class="small text-muted">@o.CourseTitle</div></td>
+                                <td>@o.SectionId</td>
+                                <td>@c.Count</td>
+                                <td>@if (c.Unmet > 0) { <span class="pill pill-bad">@c.Unmet</span> } else { <span class="text-muted">0</span> }</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="RecordAssessment" asp-route-courseCode="@o.CourseCode" asp-route-semesterId="@o.SemesterId" asp-route-sectionId="@o.SectionId" class="btn btn-sm btn-primary">Record assessment</a>
+                                    <a asp-action="Assessments" asp-route-courseCode="@o.CourseCode" asp-route-semesterId="@o.SemesterId" asp-route-sectionId="@o.SectionId" class="btn btn-sm btn-outline-secondary">Assessments</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}

@@ -1,0 +1,14 @@
+@model GCAIMP_UI.ViewModels.IloVm
+@{
+    var course = (GCAIMP_UI.Models.Course)ViewBag.Course;
+    ViewData["Title"] = "Edit ILO";
+    ViewData["IloAction"] = "EditIlo";
+}
+<a asp-action="Ilos" asp-route-courseCode="@course.CourseCode" class="back-link">← Back to @course.CourseCode learning outcomes</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">@Model.IloCode · @course.CourseCode @course.Title</div>
+    <div class="card-body">
+        <p class="text-muted small">Change the statement or the cognitive level. Its mappings and assessments stay linked to it.</p>
+        <partial name="_IloForm" model="Model" view-data="ViewData" />
+    </div>
+</div>

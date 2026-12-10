@@ -1,0 +1,87 @@
+@model GCAIMP_UI.ViewModels.RecordAssessmentVm
+@using GCAIMP_UI.Services
+@{
+    var o = (OfferingInfo)ViewBag.Offering;
+    var ilos = (List<GCAIMP_UI.Models.Ilo>)ViewBag.Ilos;
+    var mappings = (List<GCAIMP_UI.ViewModels.MappingRow>)ViewBag.Mappings;
+    ViewData["Title"] = "Record assessment";
+}
+<a asp-action="Offerings" class="back-link">← Back to My offerings</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">@o.CourseCode @o.CourseTitle · @o.SemesterLabel · section @o.SectionId</div>
+    <div class="card-body">
+        @if (ilos.Count == 0)
+        {
+            <p class="empty">@o.CourseCode has no intended learning outcomes (ILOs) yet, so there is nothing to assess. Add ILOs under My courses first.</p>
+        }
+        else
+        {
+            <p class="text-muted small">Fields marked * are required. Percentages go from 0 to 100 with up to 2 decimals. The target is met when the attained value is at least the target.</p>
+            <form asp-action="RecordAssessment" method="post" novalidate data-assessment-form>
+                <input type="hidden" asp-for="CourseCode" />
+                <input type="hidden" asp-for="SemesterId" />
+                <input type="hidden" asp-for="SectionId" />
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="IloCode" class="form-label">ILO *</label>
+                        <select asp-for="IloCode" class="form-select">
+                            <option value="">Choose an ILO</option>
+                            @foreach (var i in ilos)
+                            {
+                                <option value="@i.Ilocode" selected="@(Model.IloCode == i.Ilocode)">@i.Ilocode · @i.Ilostatement</option>
+                            }
+                        </select>
+                        <span asp-validation-for="IloCode" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="MappingId" class="form-label">Counts towards (mapping) *</label>
+                        <select asp-for="MappingId" class="form-select">
+                            <option value="">Choose a mapping</option>
+                            @foreach (var m in mappings)
+                            {
+                                <option value="@m.MappingId" data-ilo="@m.IloCode" selected="@(Model.MappingId == m.MappingId)">#@m.MappingId · @m.PloCode of @m.ProgramName (@m.CoverageLevel, @m.Status)</option>
+                            }
+                        </select>
+                        <div class="form-text">Approved and pending mappings of the chosen ILO. Rejected ones cannot be used.</div>
+                        <span asp-validation-for="MappingId" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="note mb-3" data-no-mapping hidden>@Icons.Get("info") <span>This ILO has no approved or pending mapping, so an assessment cannot count towards a PLO yet. <a asp-action="Ilos" asp-route-courseCode="@o.CourseCode">Map it to a PLO first</a> if you teach this course now or next.</span></div>
+                <div class="mb-3">
+                    <label asp-for="Instrument" class="form-label">Instrument *</label>
+                    <input asp-for="Instrument" class="form-control" maxlength="150" placeholder="e.g. Final Exam Q3" />
+                    <span asp-validation-for="Instrument" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">Description</label>
+                    <textarea asp-for="Description" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label asp-for="TargetThreshold" class="form-label">Target threshold (%) *</label>
+                        <input asp-for="TargetThreshold" class="form-control" inputmode="decimal" placeholder="70" />
+                        <span asp-validation-for="TargetThreshold" class="text-danger"></span>
+                    </div>
+                    <div class="col-sm-4">
+                        <label asp-for="AttainedValue" class="form-label">Attained value (%) *</label>
+                        <input asp-for="AttainedValue" class="form-control" inputmode="decimal" placeholder="75.5" />
+                        <span asp-validation-for="AttainedValue" class="text-danger"></span>
+                    </div>
+                    <div class="col-sm-4">
+                        <label asp-for="SampleSize" class="form-label">Sample size</label>
+                        <input asp-for="SampleSize" class="form-control" inputmode="numeric" placeholder="Number of students" />
+                        <span asp-validation-for="SampleSize" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="AnalysisNotes" class="form-label">Analysis notes</label>
+                    <textarea asp-for="AnalysisNotes" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <span asp-validation-for="AnalysisNotes" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Record assessment</button>
+                <a asp-action="Offerings" class="btn btn-link">Cancel</a>
+            </form>
+        }
+    </div>
+</div>

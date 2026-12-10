@@ -1,0 +1,3 @@
+@model string
+@* Status pill of an outcome mapping: Approved, Pending or Rejected. *@
+<span class="pill @(Model switch { "Approved" => "pill-ok", "Rejected" => "pill-bad", _ => "pill-wait" })">@Model</span>

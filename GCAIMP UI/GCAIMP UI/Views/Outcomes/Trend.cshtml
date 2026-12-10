@@ -1,0 +1,35 @@
+@model List<GCAIMP_UI.ViewModels.TrendRow>
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Corrective action trend";
+}
+<a asp-action="Unmet" class="back-link">← Back to Unmet assessments</a>
+<section class="panel" aria-labelledby="tr-h">
+    <p class="eyebrow mb-1">@ViewBag.CourseCode @ViewBag.IloCode</p>
+    <h2 id="tr-h" class="section-title mb-1">@(ViewBag.Statement ?? "Unknown ILO")</h2>
+    <p class="small text-muted mb-3">Every assessment of this ILO, oldest semester first, from all sections and instructors, so you can see whether a corrective action was followed by a better result.</p>
+    @if (Model.Count == 0)
+    {
+        <p class="empty">This ILO has no assessments yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Semester</th><th>Target</th><th>Attained</th><th>Result</th><th>Corrective action</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td>@r.SemesterLabel</td>
+                            <td>@Pct.Of(r.Target)%</td>
+                            <td><span class="@(r.Met ? "met-yes" : "met-no")">@Pct.Of(r.Attained)%</span></td>
+                            <td>@if (r.Met) { <span class="pill pill-ok">Met</span> } else { <span class="pill pill-bad">Not met</span> }</td>
+                            <td>@(string.IsNullOrWhiteSpace(r.CorrectiveAction) ? "-" : r.CorrectiveAction)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

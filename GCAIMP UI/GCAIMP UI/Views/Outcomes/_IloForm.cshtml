@@ -1,0 +1,47 @@
+@model GCAIMP_UI.ViewModels.IloVm
+@using GCAIMP_UI.Services
+@{
+    // ViewData["IloAction"]: "AddIlo" or "EditIlo". On Edit the code is shown read-only.
+    string action = (string)ViewData["IloAction"]!;
+    bool edit = action == "EditIlo";
+}
+<form asp-action="@action" method="post" novalidate>
+    <input type="hidden" asp-for="CourseCode" />
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <label asp-for="IloCode" class="form-label"></label>
+            @if (edit)
+            {
+                <input type="hidden" asp-for="IloCode" />
+                <input id="IloCodeShown" class="form-control" value="@Model.IloCode" readonly aria-readonly="true" />
+                <div class="form-text">The code cannot be changed.</div>
+            }
+            else
+            {
+                <input asp-for="IloCode" class="form-control" maxlength="20" />
+                <div class="form-text">The next free code is filled in; you may change it.</div>
+                <span asp-validation-for="IloCode" class="text-danger"></span>
+            }
+        </div>
+        <div class="col-md-8">
+            <label asp-for="CognitiveLevel" class="form-label"></label>
+            <select asp-for="CognitiveLevel" class="form-select">
+                <option value="">Choose a level</option>
+                @foreach (var l in OutcomeQueries.CognitiveLevels)
+                {
+                    <option value="@l" selected="@(Model.CognitiveLevel == l)">@l</option>
+                }
+            </select>
+            <div class="form-text">Bloom's levels, from recalling facts (Remember) to producing new work (Create).</div>
+            <span asp-validation-for="CognitiveLevel" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Statement" class="form-label"></label>
+            <textarea asp-for="Statement" class="form-control" rows="3" maxlength="1000" placeholder="e.g. Design a relational schema from requirements"></textarea>
+            <div class="form-text">What students will be able to do after the course. At most 1000 characters.</div>
+            <span asp-validation-for="Statement" class="text-danger"></span>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">@(edit ? "Save changes" : "Add ILO")</button>
+    <a asp-action="Ilos" asp-route-courseCode="@Model.CourseCode" class="btn btn-link">Cancel</a>
+</form>

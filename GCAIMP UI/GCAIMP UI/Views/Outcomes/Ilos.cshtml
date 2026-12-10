@@ -1,0 +1,55 @@
+@model List<Dictionary<string, object?>>
+@using GCAIMP_UI.Services
+@{
+    var course = (GCAIMP_UI.Models.Course)ViewBag.Course;
+    var mappings = (List<GCAIMP_UI.ViewModels.MappingRow>)ViewBag.Mappings;
+    ViewData["Title"] = $"{course.CourseCode} learning outcomes";
+}
+<a asp-action="Courses" class="back-link">← Back to My courses</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+        <div class="eyebrow">@ViewBag.TypeLabel</div>
+        <div class="h-font fs-5">@course.Title</div>
+    </div>
+    <a asp-action="AddIlo" asp-route-courseCode="@course.CourseCode" class="btn btn-primary">Add ILO</a>
+</div>
+
+<section class="panel mb-4" aria-labelledby="ilo-h">
+    <h2 id="ilo-h" class="section-title mb-3">Intended learning outcomes · @Model.Count</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="empty">@course.CourseCode has no ILOs yet. Use <a asp-action="AddIlo" asp-route-courseCode="@course.CourseCode">Add ILO</a> to write the first one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Code</th><th>Statement</th><th>Cognitive level</th><th>Mapped to</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        string code = r["ILOCode"]?.ToString() ?? "";
+                        var mine = mappings.Where(m => m.IloCode == code).ToList();
+                        <tr>
+                            <td class="num">@code</td>
+                            <td>@r["ILOStatement"]</td>
+                            <td>@(r["CognitiveLevel"] ?? "-")</td>
+                            <td class="small">
+                                @if (mine.Count == 0) { <span class="text-muted">Not mapped yet</span> }
+                                @foreach (var m in mine)
+                                {
+                                    <div class="text-nowrap">@m.PloCode <span class="text-muted">(@m.ProgramName)</span> · <partial name="_MappingStatus" model="m.Status" /></div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="MapIlo" asp-route-courseCode="@course.CourseCode" asp-route-iloCode="@code" class="btn btn-sm btn-primary">Map to PLO</a>
+                                <a asp-action="EditIlo" asp-route-courseCode="@course.CourseCode" asp-route-iloCode="@code" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,121 @@
+@model GCAIMP_UI.ViewModels.CurriculumMapVm
+@{
+    ViewData["Title"] = "Curriculum map";
+    ViewData["PickAction"] = "Map";
+    ViewData["PickButton"] = "Show map";
+    string Letter(string level) => level switch { "Introduced" => "I", "Reinforced" => "R", "Mastered" => "M", _ => level };
+}
+<partial name="_ProgramPicker" />
+
+@if (Model.Program is null)
+{
+    @if ((bool)ViewBag.HasPrograms)
+    {
+        <section class="panel"><p class="empty">Choose a program above to see its curriculum map.</p></section>
+    }
+}
+else
+{
+    var p = Model.Program;
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <h2 class="section-title">@p.ProgramName · @Model.Entries.Count approved @(Model.Entries.Count == 1 ? "mapping" : "mappings")</h2>
+        @if (Model.Entries.Count > 0)
+        {
+            <div class="choice" role="radiogroup" aria-label="View" data-view-toggle>
+                <input type="radio" name="mapView" id="view-matrix" value="matrix" checked />
+                <label for="view-matrix">Matrix</label>
+                <input type="radio" name="mapView" id="view-table" value="table" />
+                <label for="view-table">Table by PLO</label>
+            </div>
+        }
+    </div>
+
+    @if (Model.Plos.Count == 0)
+    {
+        <section class="panel"><p class="empty">@p.ProgramName has no program learning outcomes (PLOs) yet, so it has no curriculum map.</p></section>
+    }
+    else if (Model.Entries.Count == 0)
+    {
+        <section class="panel"><p class="empty">@p.ProgramName has no approved mappings yet. Approve mappings under Pending mappings to build its map.</p></section>
+    }
+    else
+    {
+        <section class="panel mb-4" aria-label="Matrix view" data-view="matrix">
+            <div class="table-responsive">
+                <table class="table align-middle map-matrix">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            @foreach (var plo in Model.Plos) { <th class="text-center" title="@plo.Statement">@plo.Code</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Courses)
+                        {
+                            <tr>
+                                <td><span class="num">@c.Code</span><div class="small text-muted">@c.Title</div></td>
+                                @foreach (var plo in Model.Plos)
+                                {
+                                    var cell = Model.Cell(c.Code, plo.Code);
+                                    <td class="text-center">
+                                        @if (cell.Count > 0)
+                                        {
+                                            var levels = cell.Select(e => e.Level).Distinct()
+                                                .OrderBy(l => Array.IndexOf(GCAIMP_UI.Services.OutcomeQueries.CoverageLevels, l));
+                                            string tip = string.Join("; ", cell.Select(e => $"{e.IloCode} {e.Level}{(e.IsAssessmentPoint ? ", assessment point" : "")}"));
+                                            <span class="map-cell" title="@tip">@string.Join(" ", levels.Select(Letter))@(cell.Any(e => e.IsAssessmentPoint) ? "*" : "")</span>
+                                            <span class="visually-hidden">@tip</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted mt-3 mb-0">I = Introduced, R = Reinforced, M = Mastered, * = assessment point. An empty column is a PLO that no approved mapping covers.</p>
+        </section>
+
+        <section class="panel mb-4" aria-label="Table view" data-view="table">
+            @foreach (var g in Model.Entries.GroupBy(e => e.PloCode))
+            {
+                var plo = Model.Plos.FirstOrDefault(x => x.Code == g.Key);
+                <div class="term">
+                    <h3 class="section-title fs-6 mb-2">@g.Key <span class="text-muted fw-normal">· @plo?.Statement</span></h3>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead><tr><th>Course</th><th>ILO</th><th>Coverage</th><th>Assessment point</th></tr></thead>
+                            <tbody>
+                                @foreach (var e in g)
+                                {
+                                    <tr>
+                                        <td><span class="num">@e.CourseCode</span><div class="small text-muted">@e.CourseTitle</div></td>
+                                        <td><b>@e.IloCode</b><div class="small text-muted">@e.IloStatement</div></td>
+                                        <td>@e.Level</td>
+                                        <td>@(e.IsAssessmentPoint ? "Yes" : "No")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="cov-h">
+            <h2 id="cov-h" class="section-title mb-3">Coverage summary</h2>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>PLO</th><th>Coverage level</th><th>Courses</th><th>Assessment points</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in Model.Coverage)
+                        {
+                            <tr><td class="num">@line.PloCode</td><td>@line.Level</td><td>@line.Courses</td><td>@line.AssessmentPoints</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted mt-3 mb-0">Approved mappings only. PLOs without a line are not covered: see Uncovered PLOs.</p>
+        </section>
+    }
+}

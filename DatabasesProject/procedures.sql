@@ -1532,6 +1532,7 @@ BEGIN
 END;
 GO
 
+-- Milestone 3: also returns the semester's name and academic year, so the page can label each row.
 CREATE OR ALTER FUNCTION ViewUnmetAssessments(
     @InstructorID INT
 )
@@ -1545,6 +1546,8 @@ RETURN
         i.ILOStatement,
         oa.CourseCode,
         oa.SemesterID,
+        s.SemesterName,
+        s.AcademicYear,
         oa.SectionID,
         oa.TargetThreshold,
         oa.AttainedValue,
@@ -1553,6 +1556,7 @@ RETURN
     JOIN Course_Offering co ON oa.CourseCode = co.CourseCode
         AND oa.SemesterID = co.SemesterID
         AND oa.SectionID = co.SectionID
+    JOIN Semester s ON oa.SemesterID = s.SemesterID
     JOIN ILO i ON oa.CourseCode = i.CourseCode AND oa.ILOCode = i.ILOCode
     WHERE co.InstructorID = @InstructorID
       AND oa.TargetMet = 0
@@ -2505,11 +2509,14 @@ GO
 
 
 --4
+-- Milestone 3: also returns AssessmentID and ILOCode, so each row can be identified and linked.
 CREATE OR ALTER FUNCTION ViewOfferingAssessments (@CourseCode varchar(20), @SemesterID INT, @SectionID varchar(20))
 RETURNS TABLE
 AS
     RETURN
         SELECT
+            oa.AssessmentID AS AssessmentID,
+            oa.ILOCode AS ILOCode,
             oa.Instrument AS Instrument,
             oa.TargetThreshold AS TargetThreshold,
             oa.AttainedValue AS AttainedValue,
@@ -2619,6 +2626,7 @@ GO
 
 --Curriculum Reviewer
 --1
+-- Milestone 3: the curriculum map shows approved mappings only (pending ones are not part of the curriculum yet).
 CREATE OR ALTER FUNCTION ViewProgramCurriculumMap(@ProgramID int)
 RETURNS TABLE
 AS
@@ -2634,7 +2642,7 @@ AS
         FROM Outcome_Mapping om
         
         INNER JOIN Course c ON om.CourseCode = c.CourseCode
-        WHERE om.ProgramID = @ProgramID AND om.MappingStatus <> 'Rejected'
+        WHERE om.ProgramID = @ProgramID AND om.MappingStatus = 'Approved'
 GO
 
 --2
@@ -2656,6 +2664,8 @@ AS
 GO
 
 --3
+-- Milestone 3 fix: assessment points are counted per PLO AND coverage level (the line they appear on),
+-- not repeated on every level of the PLO.
 CREATE OR ALTER FUNCTION GetPLOCoverageSummary(@ProgramID int)
 RETURNS TABLE
 AS
@@ -2664,12 +2674,7 @@ AS
             om.PLOCode AS PLOCode,
             om.CoverageLevel AS CoverageLevel,
             COUNT(DISTINCT om.CourseCode) AS CourseCount,
-            (SELECT COUNT(*)
-             FROM Outcome_Mapping om2
-             WHERE om2.ProgramID = om.ProgramID
-               AND om2.PLOCode = om.PLOCode
-               AND om2.MappingStatus = 'Approved'
-               AND om2.IsAssessmentPoint = 1) AS AssessmentPoints
+            SUM(CASE WHEN om.IsAssessmentPoint = 1 THEN 1 ELSE 0 END) AS AssessmentPoints
         FROM Outcome_Mapping om
         WHERE om.ProgramID = @ProgramID AND om.MappingStatus = 'Approved'
         GROUP BY om.ProgramID, om.PLOCode, om.CoverageLevel
