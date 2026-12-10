@@ -74,6 +74,9 @@ Each role sees only its own menu links. Other roles get *Access denied*.
 |---|---|---|
 | Any signed-in member | Account | Profile, profile picture (JPEG or PNG, up to 2 MB), change password |
 | System Admin | Members | Find members, view details, set status, reset password, add members, assign Instructor or Teaching Assistant roles, register other admins |
+| System Admin | Academic structure | List and add programs and courses (Core or Elective), list offerings per semester, create offerings and assign teaching assistants (current and future semesters only) |
+| Instructor | Teaching | "My course offerings": the offerings you teach, per semester |
+| Teaching Assistant | Teaching | "Supported offerings": the offerings you support, grouped by semester, newest first |
 | Instructor | Proposals | Submit a modification proposal, list your own, view its history, revise it |
 | Curriculum Reviewer | Reviews | List pending proposals (optionally by program), record a decision |
 | Dean | Approvals | Decide on pending proposals, approve curriculum versions |

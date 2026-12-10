@@ -1,0 +1,39 @@
+@model List<GCAIMP_UI.Controllers.SupportedTerm>
+@{
+    ViewData["Title"] = "Supported offerings";
+    string? currentLabel = ViewBag.CurrentLabel;
+    int total = Model.Sum(t => t.Rows.Count);
+}
+<p class="text-muted">Every course offering you support as a teaching assistant, newest semester first.</p>
+@if (total == 0)
+{
+    <section class="panel"><p class="empty">You are not assigned to any course offering yet. A System Admin assigns teaching assistants to offerings.</p></section>
+}
+@foreach (var term in Model)
+{
+    <section class="panel term" aria-labelledby="term-@term.Start.ToString("yyyyMMdd")">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h2 id="term-@term.Start.ToString("yyyyMMdd")" class="section-title">@term.Label</h2>
+            @if (term.Label == currentLabel) { <span class="pill pill-ok">Current</span> }
+            <span class="text-muted small">@term.Rows.Count @(term.Rows.Count == 1 ? "offering" : "offerings")</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Code</th><th>Course</th><th>Section</th><th>Delivery mode</th><th>Status</th><th>Instructor</th></tr></thead>
+                <tbody>
+                    @foreach (var r in term.Rows)
+                    {
+                        <tr>
+                            <td class="num">@r["CourseCode"]</td>
+                            <td>@r["CourseTitle"]</td>
+                            <td>@r["SectionID"]</td>
+                            <td>@(r["DeliveryMode"] ?? "-")</td>
+                            <td><span class="pill @(r["OfferingStatus"]?.ToString() == "Open" ? "pill-ok" : "pill-wait")">@r["OfferingStatus"]</span></td>
+                            <td>@r["InstructorName"]</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

@@ -273,3 +273,11 @@ img.avatar-img { object-fit: cover; background: var(--teal-soft); }
 .split-form .form-control, .split-form .form-select { height: 48px; }
 .note { display: flex; gap: .75rem; padding: 1rem; border-radius: 12px; background: #EDE9E0; font-size: .9rem; line-height: 1.5; color: #3F4450; }
 .note svg { flex-shrink: 0; margin-top: 1px; color: var(--teal); }
+
+/* ---------- Academic structure & offerings (Component 1) ---------- */
+.choice a { padding: .55rem 1rem; border-radius: 9px; font-weight: 600; font-size: .85rem; color: var(--muted); text-decoration: none; }
+.choice a:hover { background: #E6E2D9; color: var(--text); }
+.choice a[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 24, 31, .18); }
+fieldset[data-show-for] { border-top: 1px solid var(--line); padding-top: 1rem; margin-left: 0; margin-right: 0; }
+fieldset[data-show-for] legend { float: none; width: auto; padding: 0; font-size: 1rem; }
+.term + .term { margin-top: 1.25rem; }

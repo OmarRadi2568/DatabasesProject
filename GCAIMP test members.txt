@@ -51,3 +51,10 @@ Starting data (Component 3)
 - Proposal 6: reviewer approved, waiting for Dean 1 (Youssef Adel).
 - Initiative 8 is escalated and waits for a university decision.
 - Curriculum versions: BSc Computer Science V3 (Draft) can be approved by Dean 1; V4 is Active.
+
+Component 1 - who to use for what
+- Programs, courses, course offerings, assigning TAs:  System Admin 18 (sidebar "Academic structure").
+  Offerings and TAs can only be added to the current or a future semester (Winter 2026/2027 and Spring 2026/2027 in the seed data).
+  Active instructors offered: 4, 5, 6, 7, 14, 16. Active TAs offered: 8, 9, 10, 17 (each shown with their supervisor).
+- "My course offerings" (semester picker):  Instructor 4 teaches CSEN301 and CSEN330 in Winter 2026/2027.
+- "Supported offerings" (grouped by semester):  TA 8 supports 3 offerings in Winter 2026/2027 and 1 in Winter 2025/2026.

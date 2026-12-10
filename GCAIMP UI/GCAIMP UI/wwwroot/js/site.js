@@ -90,3 +90,14 @@ document.querySelectorAll('form[data-decision]').forEach(function (form) {
     form.querySelectorAll('input[name="Decision"]').forEach(function (r) { r.addEventListener('change', update); });
     update();
 });
+
+// Add course: show only the Core or the Elective details, following the chosen course type.
+document.querySelectorAll('form[data-type-form]').forEach(function (form) {
+    var groups = form.querySelectorAll('[data-show-for]');
+    function update() {
+        var picked = form.querySelector('input[name="CourseType"]:checked');
+        groups.forEach(function (g) { g.hidden = !picked || g.getAttribute('data-show-for') !== picked.value; });
+    }
+    form.querySelectorAll('input[name="CourseType"]').forEach(function (r) { r.addEventListener('change', update); });
+    update();
+});

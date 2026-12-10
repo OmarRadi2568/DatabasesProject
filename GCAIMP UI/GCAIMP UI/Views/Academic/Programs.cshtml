@@ -1,0 +1,51 @@
+@model List<GCAIMP_UI.Models.Program>
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Programs";
+    int? facultyId = ViewBag.FacultyId;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <form asp-action="Programs" method="get" class="d-flex flex-wrap align-items-end gap-2">
+        <div>
+            <label for="facultyId" class="form-label">Faculty</label>
+            <select id="facultyId" name="facultyId" asp-items="(SelectList)ViewBag.Faculties" class="form-select" data-refresh>
+                <option value="">All faculties</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-outline-secondary" data-refresh-button>Show</button>
+    </form>
+    <a asp-action="AddProgram" asp-route-facultyId="@facultyId" class="btn btn-primary">Add program</a>
+</div>
+<section class="panel" aria-label="Programs">
+    @if (Model.Count == 0)
+    {
+        <p class="empty">@(facultyId is null ? "No program has been added yet." : "This faculty has no programs yet.") Use <a asp-action="AddProgram" asp-route-facultyId="@facultyId">Add program</a> to create one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Program</th><th>Faculty</th><th>Degree</th><th>Credit hours</th><th>Duration</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td class="num">@p.ProgramId</td>
+                            <td>
+                                <div class="fw-semibold">@p.ProgramName</div>
+                                @if (!string.IsNullOrEmpty(p.ProgramDescription))
+                                {
+                                    <div class="text-muted small">@p.ProgramDescription</div>
+                                }
+                            </td>
+                            <td>@p.Faculty.FacultyName</td>
+                            <td>@(p.DegreeLevel ?? "-")</td>
+                            <td>@(p.TotalCreditHours?.ToString() ?? "-")</td>
+                            <td>@(p.StandardDuration ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

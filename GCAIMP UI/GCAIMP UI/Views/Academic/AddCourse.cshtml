@@ -1,0 +1,90 @@
+@model GCAIMP_UI.ViewModels.AddCourseVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Add course";
+    var programNames = (List<string>)ViewBag.ProgramNames;
+    var pools = (List<string>)ViewBag.Pools;
+}
+<a asp-action="Courses" class="back-link">← Back to Courses</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">New course</div>
+    <div class="card-body">
+        <p class="text-muted small">Required: code, title, credit hours and type. A core course names the program that requires it; an elective names its pool.</p>
+        <form asp-action="AddCourse" method="post" novalidate data-type-form>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="CourseCode" class="form-label"></label>
+                    <input asp-for="CourseCode" class="form-control text-uppercase" maxlength="20" placeholder="e.g. CSEN330" autocomplete="off" />
+                    <span asp-validation-for="CourseCode" class="text-danger"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="CreditHours" class="form-label"></label>
+                    <input asp-for="CreditHours" class="form-control" type="number" min="1" step="1" />
+                    <span asp-validation-for="CreditHours" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Level" class="form-label"></label>
+                    <input asp-for="Level" class="form-control" maxlength="50" placeholder="e.g. Level 3" />
+                    <span asp-validation-for="Level" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <span class="form-label d-block" id="type-label">Course type</span>
+                    <div class="choice" role="radiogroup" aria-labelledby="type-label">
+                        @foreach (var t in GCAIMP_UI.ViewModels.AddCourseVm.Types)
+                        {
+                            <input type="radio" id="type-@t" name="CourseType" value="@t" checked="@(Model.CourseType == t)" />
+                            <label for="type-@t">@t</label>
+                        }
+                    </div>
+                    <span asp-validation-for="CourseType" class="text-danger"></span>
+                </div>
+            </div>
+
+            <fieldset class="row g-3 mb-3" data-show-for="Core">
+                <legend class="section-title mb-0 col-12">Core course details</legend>
+                <div class="col-md-8">
+                    <label asp-for="RequiredForProgram" class="form-label"></label>
+                    <select asp-for="RequiredForProgram" asp-items="@(new SelectList(programNames))" class="form-select">
+                        <option value="">Choose a program</option>
+                    </select>
+                    <span asp-validation-for="RequiredForProgram" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DefaultStudySemester" class="form-label"></label>
+                    <input asp-for="DefaultStudySemester" class="form-control" type="number" min="1" step="1" />
+                    <span asp-validation-for="DefaultStudySemester" class="text-danger"></span>
+                </div>
+            </fieldset>
+
+            <fieldset class="row g-3 mb-3" data-show-for="Elective">
+                <legend class="section-title mb-0 col-12">Elective course details</legend>
+                <div class="col-md-6">
+                    <label asp-for="ElectivePool" class="form-label"></label>
+                    <input asp-for="ElectivePool" class="form-control" maxlength="150" list="pool-list" placeholder="Choose or type a pool" />
+                    <datalist id="pool-list">
+                        @foreach (var p in pools) { <option value="@p"></option> }
+                    </datalist>
+                    <span asp-validation-for="ElectivePool" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MinSelectionRule" class="form-label"></label>
+                    <input asp-for="MinSelectionRule" class="form-control" maxlength="150" placeholder="e.g. Choose at least 1 course from the pool" />
+                    <span asp-validation-for="MinSelectionRule" class="text-danger"></span>
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary">Add course</button>
+            <a asp-action="Courses" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

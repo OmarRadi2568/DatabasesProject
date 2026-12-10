@@ -1,0 +1,58 @@
+@model List<Dictionary<string, object?>>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "My course offerings";
+    var semesters = (List<GCAIMP_UI.ViewModels.SemesterOption>)ViewBag.Semesters;
+    var semester = ViewBag.Semester as GCAIMP_UI.Models.Semester;
+}
+@if (semester is null)
+{
+    <section class="panel"><p class="empty">No semester exists yet, so there are no offerings to show.</p></section>
+}
+else
+{
+    <section class="panel mb-4" style="max-width: 760px" aria-label="Choose a semester">
+        <form asp-action="MyOfferings" method="get" class="row g-2 align-items-end">
+            <div class="col-sm-8">
+                <label for="semesterId" class="form-label">Semester</label>
+                <select id="semesterId" name="semesterId" class="form-select" data-refresh>
+                    @foreach (var s in semesters)
+                    {
+                        <option value="@s.Id" selected="@(s.Id == semester.SemesterId)">@s.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <button type="submit" class="btn btn-primary" data-refresh-button>Show offerings</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel" aria-labelledby="mine-h">
+        <h2 id="mine-h" class="section-title mb-3">You teach in @SemesterService.Label(semester) · @Model.Count @(Model.Count == 1 ? "offering" : "offerings")</h2>
+        @if (Model.Count == 0)
+        {
+            <p class="empty">You are not teaching any course offering in this semester. Choose another semester above, or ask a System Admin if an offering is missing.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Code</th><th>Course</th><th>Section</th><th>Delivery mode</th><th>Enrolled</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td class="num">@r["CourseCode"]</td>
+                                <td>@r["CourseTitle"]</td>
+                                <td>@r["SectionID"]</td>
+                                <td>@(r["DeliveryMode"] ?? "-")</td>
+                                <td>@r["EnrolledCount"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

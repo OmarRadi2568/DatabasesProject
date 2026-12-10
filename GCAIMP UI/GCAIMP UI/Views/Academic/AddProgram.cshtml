@@ -1,0 +1,52 @@
+@model GCAIMP_UI.ViewModels.AddProgramVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Add program";
+}
+<a asp-action="Programs" class="back-link">← Back to Programs</a>
+<div class="card" style="max-width: 760px">
+    <div class="card-header">New program</div>
+    <div class="card-body">
+        <p class="text-muted small">Required: program name and faculty. A faculty cannot have two programs with the same name.</p>
+        <form asp-action="AddProgram" method="post" novalidate>
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" maxlength="150" placeholder="e.g. BSc Data Science" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DegreeLevel" class="form-label"></label>
+                    <select asp-for="DegreeLevel" asp-items="@(new SelectList(GCAIMP_UI.ViewModels.AddProgramVm.DegreeLevels))" class="form-select">
+                        <option value="">Not set</option>
+                    </select>
+                    <span asp-validation-for="DegreeLevel" class="text-danger"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="FacultyId" class="form-label"></label>
+                    <select asp-for="FacultyId" asp-items="(SelectList)ViewBag.Faculties" class="form-select">
+                        <option value="">Choose a faculty</option>
+                    </select>
+                    <span asp-validation-for="FacultyId" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="TotalCreditHours" class="form-label"></label>
+                    <input asp-for="TotalCreditHours" class="form-control" type="number" min="1" step="1" />
+                    <span asp-validation-for="TotalCreditHours" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="StandardDuration" class="form-label"></label>
+                    <input asp-for="StandardDuration" class="form-control" maxlength="50" placeholder="e.g. 8 semesters" />
+                    <span asp-validation-for="StandardDuration" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add program</button>
+            <a asp-action="Programs" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

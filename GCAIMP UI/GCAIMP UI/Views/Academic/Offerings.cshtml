@@ -1,0 +1,74 @@
+@model List<GCAIMP_UI.ViewModels.OfferingRow>
+@using GCAIMP_UI.Services
+@{
+    ViewData["Title"] = "Course offerings";
+    var semesters = (List<GCAIMP_UI.ViewModels.SemesterOption>)ViewBag.Semesters;
+    var semester = ViewBag.Semester as GCAIMP_UI.Models.Semester;
+    bool ended = ViewBag.SemesterEnded as bool? == true;
+}
+@if (semester is null)
+{
+    <section class="panel"><p class="empty">No semester exists yet, so there are no offerings to show.</p></section>
+}
+else
+{
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <form asp-action="Offerings" method="get" class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label for="semesterId" class="form-label">Semester</label>
+                <select id="semesterId" name="semesterId" class="form-select" data-refresh>
+                    @foreach (var s in semesters)
+                    {
+                        <option value="@s.Id" selected="@(s.Id == semester.SemesterId)">@s.Label</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-outline-secondary" data-refresh-button>Show</button>
+        </form>
+        @if (!ended)
+        {
+            <a asp-action="CreateOffering" asp-route-semesterId="@semester.SemesterId" class="btn btn-primary">Create offering</a>
+        }
+    </div>
+
+    @if (ended)
+    {
+        <div class="note mb-3">@Icons.Get("info") <span>@SemesterService.Label(semester) has ended. Its offerings are shown for reference; new offerings and teaching assistants can only be added to the current or a future semester.</span></div>
+    }
+
+    <section class="panel" aria-labelledby="off-h">
+        <h2 id="off-h" class="section-title mb-3">@SemesterService.Label(semester) · @Model.Count @(Model.Count == 1 ? "offering" : "offerings")</h2>
+        @if (Model.Count == 0)
+        {
+            <p class="empty">No course is offered in this semester yet.@if (!ended) { <text> Use <a asp-action="CreateOffering" asp-route-semesterId="@semester.SemesterId">Create offering</a> to add one.</text> }</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Course</th><th>Section</th><th>Mode</th><th>Enrolled</th><th>Status</th><th>Instructor</th><th>Teaching assistants</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model)
+                        {
+                            <tr>
+                                <td><span class="num">@o.CourseCode</span><div class="small text-muted">@o.CourseTitle</div></td>
+                                <td>@o.SectionId</td>
+                                <td>@(o.DeliveryMode ?? "-")</td>
+                                <td>@o.EnrolledCount</td>
+                                <td><span class="pill @(o.OfferingStatus == "Open" ? "pill-ok" : "pill-wait")">@o.OfferingStatus</span></td>
+                                <td>@o.InstructorName</td>
+                                <td class="small">@(o.TaNames.Count == 0 ? "None yet" : string.Join(", ", o.TaNames))</td>
+                                <td class="text-end text-nowrap">
+                                    @if (!ended)
+                                    {
+                                        <a asp-action="AssignTa" asp-route-courseCode="@o.CourseCode" asp-route-semesterId="@o.SemesterId" asp-route-sectionId="@o.SectionId" class="btn btn-sm btn-outline-primary">Assign TA</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

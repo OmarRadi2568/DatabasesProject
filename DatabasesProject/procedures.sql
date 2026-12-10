@@ -590,26 +590,34 @@ BEGIN
 
     BEGIN TRY
 
+    SET @Name = LTRIM(RTRIM(@Name));
+
     IF @Name IS NULL or @Name = ''
     BEGIN
-        SELECT 'Program name cannot be Null or blank' AS ConfirmationMessage; RETURN;
+        SELECT 'Error: program name cannot be NULL or blank.' AS ConfirmationMessage; RETURN;
     END
 
     IF @FacultyID IS NULL
     BEGIN
-        SELECT 'Faculty ID cannot be Null' AS ConfirmationMessage; RETURN;
+        SELECT 'Error: faculty ID cannot be NULL.' AS ConfirmationMessage; RETURN;
     END
 
     IF NOT EXISTS (SELECT 1 FROM Faculty WHERE FacultyID = @FacultyID)
-    BEGIN 
-        SELECT 'Faculty doesnt exist' AS ConfirmationMessage; RETURN;
+    BEGIN
+        SELECT 'Error: faculty does not exist.' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Milestone 3: a faculty cannot have two programs with the same name.
+    IF EXISTS (SELECT 1 FROM Program WHERE FacultyID = @FacultyID AND ProgramName = @Name)
+    BEGIN
+        SELECT 'Error: this faculty already has a program with this name.' AS ConfirmationMessage; RETURN;
     END
 
     IF @TotalCreditHours <= 0
-    BEGIN 
-        SELECT 'Invalid Credit hours value' AS ConfirmationMessage; RETURN;
+    BEGIN
+        SELECT 'Error: total credit hours must be greater than zero.' AS ConfirmationMessage; RETURN;
     END
-    
+
     INSERT INTO Program (
         ProgramName, 
         DegreeLevel, 
@@ -678,9 +686,30 @@ BEGIN
         SELECT 'Credit hours must be greater than zero' AS ConfirmationMessage; RETURN; 
     END
 
-    IF EXISTS (SELECT 1 FROM Course WHERE CourseCode = @CourseCode) 
-    BEGIN 
-        SELECT 'Course already exists' AS ConfirmationMessage; RETURN; 
+    IF EXISTS (SELECT 1 FROM Course WHERE CourseCode = @CourseCode)
+    BEGIN
+        SELECT 'Course already exists' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Milestone 3 checks on the core / elective details.
+    IF @CourseType = 'Core' AND @DefaultStudySemester IS NOT NULL AND @DefaultStudySemester <= 0
+    BEGIN
+        SELECT 'Default study semester must be a positive number' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @CourseType = 'Core' AND (@RequiredForProgram IS NULL OR @RequiredForProgram = '')
+    BEGIN
+        SELECT 'A core course must name the program that requires it' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @CourseType = 'Core' AND NOT EXISTS (SELECT 1 FROM Program WHERE ProgramName = @RequiredForProgram)
+    BEGIN
+        SELECT 'Required program does not exist' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @CourseType = 'Elective' AND (@ElectivePool IS NULL OR @ElectivePool = '')
+    BEGIN
+        SELECT 'An elective course must belong to an elective pool' AS ConfirmationMessage; RETURN;
     END
 
     BEGIN TRAN;
@@ -915,14 +944,32 @@ BEGIN
         SELECT 'Semester does not exist' AS ConfirmationMessage;RETURN;
     END
 
+    -- Milestone 3: offerings only in the current or a future semester.
+    IF EXISTS(SELECT 1 FROM Semester WHERE SemesterID = @SemesterID AND EndDate < CAST(GETDATE() AS DATE))
+    BEGIN
+        SELECT 'Semester has already ended' AS ConfirmationMessage;RETURN;
+    END
+
     IF NOT EXISTS(SELECT 1 FROM Academic_Instructor WHERE MemberID = @InstructorID)
     BEGIN
         SELECT 'Instructor does not exist' AS ConfirmationMessage;RETURN;
     END
 
+    IF NOT EXISTS(SELECT 1 FROM Academic_Member WHERE MemberID = @InstructorID AND AccountStatus = 'Active')
+    BEGIN
+        SELECT 'Instructor account is not active' AS ConfirmationMessage;RETURN;
+    END
+
+    SET @SectionID = LTRIM(RTRIM(@SectionID));
+
     IF @SectionID IS NULL OR @SectionID = ''
     BEGIN
         SELECT 'Section cannot be blank' AS ConfirmationMessage;RETURN;
+    END
+
+    IF @DeliveryMode IS NULL OR @DeliveryMode NOT IN ('In-person', 'Online', 'Hybrid')
+    BEGIN
+        SELECT 'Delivery mode must be In-person, Online or Hybrid' AS ConfirmationMessage;RETURN;
     END
 
     IF @EnrolledCount IS NULL or @EnrolledCount < 0
@@ -987,9 +1034,20 @@ BEGIN
         SELECT 'Section id does not exist' AS ConfirmationMessage; RETURN;
     END
 
+    -- Milestone 3: no new TAs on offerings of an ended semester.
+    IF EXISTS(SELECT 1 FROM Semester WHERE SemesterID = @SemesterID AND EndDate < CAST(GETDATE() AS DATE))
+    BEGIN
+        SELECT 'Semester has already ended' AS ConfirmationMessage; RETURN;
+    END
+
     IF NOT EXISTS(SELECT 1 FROM Teaching_Assistant WHERE MemberID = @TAID)
     BEGIN
         SELECT 'Teaching assistant not found' AS ConfirmationMessage; RETURN;
+    END
+
+    IF NOT EXISTS(SELECT 1 FROM Academic_Member WHERE MemberID = @TAID AND AccountStatus = 'Active')
+    BEGIN
+        SELECT 'Teaching assistant account is not active' AS ConfirmationMessage; RETURN;
     END
 
     IF EXISTS(SELECT 1 FROM Offering_TA WHERE CourseCode = @CourseCode AND SemesterID = @SemesterID AND SectionID = @SectionID AND TAID = @TAID)
@@ -2378,9 +2436,15 @@ AS
     RETURN
     
         SELECT
+            co.CourseCode AS CourseCode,
             c.title AS CourseTitle,
+            s.SemesterID,
             s.SemesterName,
+            s.AcademicYear,
+            s.StartDate,
             co.SectionID AS SectionID,
+            co.DeliveryMode,
+            co.OfferingStatus,
             m.Fullname AS InstructorName
 
         FROM Course_Offering co

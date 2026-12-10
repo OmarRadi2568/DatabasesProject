@@ -1,0 +1,55 @@
+@model List<GCAIMP_UI.Models.Course>
+@{
+    ViewData["Title"] = "Courses";
+    string? type = ViewBag.Type;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <nav class="choice" aria-label="Filter by course type">
+        <a asp-action="Courses" aria-current="@(type is null ? "page" : null)">All</a>
+        <a asp-action="Courses" asp-route-type="Core" aria-current="@(type == "Core" ? "page" : null)">Core</a>
+        <a asp-action="Courses" asp-route-type="Elective" aria-current="@(type == "Elective" ? "page" : null)">Elective</a>
+    </nav>
+    <a asp-action="AddCourse" class="btn btn-primary">Add course</a>
+</div>
+<section class="panel" aria-label="Courses">
+    @if (Model.Count == 0)
+    {
+        <p class="empty">No @(type?.ToLower() ?? "") course has been added yet. Use <a asp-action="AddCourse">Add course</a> to create one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Level</th><th>Type</th><th>Details</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="num">@c.CourseCode</td>
+                            <td>@c.Title</td>
+                            <td>@c.CreditHours</td>
+                            <td>@(c.CourseLevel ?? "-")</td>
+                            <td>
+                                @if (c.CoreCourse != null) { <span class="pill pill-ok">Core</span> }
+                                else if (c.ElectiveCourse != null) { <span class="pill pill-info">Elective</span> }
+                                else { <span class="pill pill-wait">Not set</span> }
+                            </td>
+                            <td class="small">
+                                @if (c.CoreCourse != null)
+                                {
+                                    <span>Required for @(c.CoreCourse.RequiredForProgram ?? "-")</span>
+                                    @if (c.CoreCourse.DefaultStudySemester != null) { <span class="text-muted"> · semester @c.CoreCourse.DefaultStudySemester</span> }
+                                }
+                                else if (c.ElectiveCourse != null)
+                                {
+                                    <span>Pool: @(c.ElectiveCourse.ElectivePool ?? "-")</span>
+                                    @if (!string.IsNullOrEmpty(c.ElectiveCourse.MinSelectionRule)) { <div class="text-muted">@c.ElectiveCourse.MinSelectionRule</div> }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,47 @@
+@model GCAIMP_UI.ViewModels.AssignOfferingTaVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Assign teaching assistant";
+    var o = (GCAIMP_UI.ViewModels.OfferingRow)ViewBag.Offering;
+    var tas = (SelectList)ViewBag.Tas;
+    bool ended = ViewBag.SemesterEnded as bool? == true;
+}
+<a asp-action="Offerings" asp-route-semesterId="@o.SemesterId" class="back-link">← Back to Course offerings</a>
+<div class="card" style="max-width: 760px">
+    <div class="card-header">@o.CourseCode · @o.CourseTitle</div>
+    <div class="card-body">
+        <div class="facts mb-3">
+            <div class="fact"><div class="fact-label">Semester</div><div class="fact-value">@ViewBag.SemesterLabel</div></div>
+            <div class="fact"><div class="fact-label">Section</div><div class="fact-value">@o.SectionId</div></div>
+            <div class="fact"><div class="fact-label">Instructor</div><div class="fact-value">@o.InstructorName</div></div>
+            <div class="fact"><div class="fact-label">Teaching assistants</div><div class="fact-value">@(o.TaNames.Count == 0 ? "None yet" : string.Join(", ", o.TaNames))</div></div>
+        </div>
+
+        @if (ended)
+        {
+            <p class="empty">This semester has ended, so its offerings cannot get new teaching assistants.</p>
+        }
+        else if (!tas.Any())
+        {
+            <p class="empty">No other active teaching assistant can be assigned. Give a member the Teaching Assistant role from <a asp-controller="Members" asp-action="Find">Find a member</a>, or activate a suspended one.</p>
+        }
+        else
+        {
+            <form asp-action="AssignTa" method="post" novalidate>
+                <input type="hidden" asp-for="CourseCode" />
+                <input type="hidden" asp-for="SemesterId" />
+                <input type="hidden" asp-for="SectionId" />
+                <div class="mb-3">
+                    <label asp-for="TaId" class="form-label"></label>
+                    <select asp-for="TaId" asp-items="tas" class="form-select">
+                        <option value="">Choose a teaching assistant</option>
+                    </select>
+                    <div class="form-text">Only active teaching assistants who are not on this offering yet are listed.</div>
+                    <span asp-validation-for="TaId" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Assign</button>
+                <a asp-action="Offerings" asp-route-semesterId="@o.SemesterId" class="btn btn-link">Cancel</a>
+            </form>
+        }
+    </div>
+</div>

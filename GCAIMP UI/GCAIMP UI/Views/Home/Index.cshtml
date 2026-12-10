@@ -110,6 +110,24 @@ else
             </a>
         </section>
 
+        <section class="actions" aria-label="Academic structure">
+            <a class="action" asp-controller="Academic" asp-action="AddProgram">
+                @Icons.Get("building", 28, 1.6)
+                <span class="action-title">Add program</span>
+                <span class="action-text">Add a new program to a faculty. See all of them under Programs.</span>
+            </a>
+            <a class="action" asp-controller="Academic" asp-action="AddCourse">
+                @Icons.Get("book", 28, 1.6)
+                <span class="action-title">Add course</span>
+                <span class="action-text">Add a core or an elective course to the catalogue.</span>
+            </a>
+            <a class="action" asp-controller="Academic" asp-action="CreateOffering">
+                @Icons.Get("calendar", 28, 1.6)
+                <span class="action-title">Create course offering</span>
+                <span class="action-text">Offer a course in a semester with its instructor, then assign its teaching assistants.</span>
+            </a>
+        </section>
+
         <div class="panels">
             <section class="panel" aria-labelledby="roles-h" style="flex: 1 1 340px">
                 <h2 id="roles-h">Roles across the university</h2>

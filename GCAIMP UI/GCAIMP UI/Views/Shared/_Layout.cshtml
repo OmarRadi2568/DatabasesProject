@@ -74,6 +74,22 @@
                         </ul>
                     </div>
                 }
+                @if (User.IsInRole("Instructor") || User.IsInRole("TeachingAssistant"))
+                {
+                    <div>
+                        <div class="nav-heading">Teaching</div>
+                        <ul class="nav-group">
+                            @if (User.IsInRole("Instructor"))
+                            {
+                                <li><a class="nav-item-link @Active("Teaching/MyOfferings")" aria-current="@Aria("Teaching/MyOfferings")" asp-controller="Teaching" asp-action="MyOfferings">@Icons.Get("calendar") My course offerings</a></li>
+                            }
+                            @if (User.IsInRole("TeachingAssistant"))
+                            {
+                                <li><a class="nav-item-link @Active("Teaching/SupportedOfferings")" aria-current="@Aria("Teaching/SupportedOfferings")" asp-controller="Teaching" asp-action="SupportedOfferings">@Icons.Get("users") Supported offerings</a></li>
+                            }
+                        </ul>
+                    </div>
+                }
                 @if (User.IsInRole("CurriculumReviewer"))
                 {
                     <div>
@@ -110,6 +126,14 @@
                             <li><a class="nav-item-link @Active("Members/Find", "Members/Details", "Members/AssignInstructor", "Members/AssignTeachingAssistant")" aria-current="@Aria("Members/Find", "Members/Details")" asp-controller="Members" asp-action="Find">@Icons.Get("search") Find a member</a></li>
                             <li><a class="nav-item-link @Active("Members/Add")" aria-current="@Aria("Members/Add")" asp-controller="Members" asp-action="Add">@Icons.Get("user-plus") Add academic member</a></li>
                             <li><a class="nav-item-link @Active("Account/Register")" aria-current="@Aria("Account/Register")" asp-controller="Account" asp-action="Register">@Icons.Get("shield") Register System Admin</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="nav-heading">Academic structure</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Academic/Programs", "Academic/AddProgram")" aria-current="@Aria("Academic/Programs")" asp-controller="Academic" asp-action="Programs">@Icons.Get("building") Programs</a></li>
+                            <li><a class="nav-item-link @Active("Academic/Courses", "Academic/AddCourse")" aria-current="@Aria("Academic/Courses")" asp-controller="Academic" asp-action="Courses">@Icons.Get("book") Courses</a></li>
+                            <li><a class="nav-item-link @Active("Academic/Offerings", "Academic/CreateOffering", "Academic/AssignTa")" aria-current="@Aria("Academic/Offerings")" asp-controller="Academic" asp-action="Offerings">@Icons.Get("calendar") Course offerings</a></li>
                         </ul>
                     </div>
                 }

@@ -14,12 +14,14 @@ namespace GCAIMP_UI.Controllers
         private readonly GcaimpContext _db;
         private readonly ProcedureRunner _proc;
         private readonly ProposalQueries _queries;
+        private readonly SemesterService _semesters;
 
-        public HomeController(GcaimpContext db, ProcedureRunner proc, ProposalQueries queries)
+        public HomeController(GcaimpContext db, ProcedureRunner proc, ProposalQueries queries, SemesterService semesters)
         {
             _db = db;
             _proc = proc;
             _queries = queries;
+            _semesters = semesters;
         }
 
         /// <summary>Component 3 quick links for the signed-in member's roles, with what is waiting for them.</summary>
@@ -27,6 +29,25 @@ namespace GCAIMP_UI.Controllers
         {
             var cards = new List<RoleCard>();
             int me = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            // Component 1: teaching pages of instructors and teaching assistants.
+            if (User.IsInRole("Instructor") || User.IsInRole("TeachingAssistant"))
+            {
+                var current = SemesterService.Current(await _semesters.AllAsync());
+                string term = current is null ? "this semester" : SemesterService.Label(current);
+                if (User.IsInRole("Instructor"))
+                {
+                    int teaching = current is null ? 0
+                        : (await _proc.SelectAsync("ViewMyCourseOfferings", new { InstructorID = me, SemesterID = current.SemesterId })).Rows.Count;
+                    cards.Add(new RoleCard("My course offerings", $"You teach {Plural(teaching, "offering", "offerings")} in {term}.", -1, "Teaching", "MyOfferings", "calendar"));
+                }
+                if (User.IsInRole("TeachingAssistant"))
+                {
+                    var rows = (await _proc.SelectAsync("ViewSupportedOfferings", new { TAID = me })).Rows;
+                    int now = current is null ? 0 : rows.Count(r => Convert.ToInt32(r["SemesterID"]) == current.SemesterId);
+                    cards.Add(new RoleCard("Supported offerings", $"You support {Plural(now, "offering", "offerings")} in {term} ({rows.Count} in all).", -1, "Teaching", "SupportedOfferings", "users"));
+                }
+            }
 
             if (User.IsInRole("Instructor"))
             {

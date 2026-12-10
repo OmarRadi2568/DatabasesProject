@@ -1,0 +1,68 @@
+@model GCAIMP_UI.ViewModels.CreateOfferingVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Create course offering";
+    var semesters = (List<GCAIMP_UI.ViewModels.SemesterOption>)ViewBag.Semesters;
+}
+<a asp-action="Offerings" asp-route-semesterId="@Model.SemesterId" class="back-link">← Back to Course offerings</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">New course offering</div>
+    <div class="card-body">
+        <p class="text-muted small">All fields except enrolled students are required. Only the current and future semesters and active instructors are listed. Teaching assistants are assigned after the offering is created.</p>
+        @if (semesters.Count == 0)
+        {
+            <p class="empty">There is no current or future semester, so no offering can be created.</p>
+        }
+        else
+        {
+            <form asp-action="CreateOffering" method="post" novalidate>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label asp-for="CourseCode" class="form-label"></label>
+                        <select asp-for="CourseCode" asp-items="(SelectList)ViewBag.Courses" class="form-select">
+                            <option value="">Choose a course</option>
+                        </select>
+                        <span asp-validation-for="CourseCode" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="SemesterId" class="form-label"></label>
+                        <select asp-for="SemesterId" class="form-select">
+                            <option value="">Choose a semester</option>
+                            @foreach (var s in semesters)
+                            {
+                                <option value="@s.Id" selected="@(Model.SemesterId == s.Id)">@s.Label</option>
+                            }
+                        </select>
+                        <span asp-validation-for="SemesterId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="SectionId" class="form-label"></label>
+                        <input asp-for="SectionId" class="form-control" maxlength="20" placeholder="e.g. S1" />
+                        <span asp-validation-for="SectionId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DeliveryMode" class="form-label"></label>
+                        <select asp-for="DeliveryMode" asp-items="@(new SelectList(GCAIMP_UI.ViewModels.CreateOfferingVm.DeliveryModes))" class="form-select">
+                            <option value="">Choose a mode</option>
+                        </select>
+                        <span asp-validation-for="DeliveryMode" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="EnrolledCount" class="form-label"></label>
+                        <input asp-for="EnrolledCount" class="form-control" type="number" min="0" step="1" />
+                        <span asp-validation-for="EnrolledCount" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="InstructorId" class="form-label"></label>
+                        <select asp-for="InstructorId" asp-items="(SelectList)ViewBag.Instructors" class="form-select">
+                            <option value="">Choose an instructor</option>
+                        </select>
+                        <span asp-validation-for="InstructorId" class="text-danger"></span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Create offering</button>
+                <a asp-action="Offerings" asp-route-semesterId="@Model.SemesterId" class="btn btn-link">Cancel</a>
+            </form>
+        }
+    </div>
+</div>
