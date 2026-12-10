@@ -8,14 +8,16 @@ GCAIMP (GIU Curriculum and Academic Innovation Management Platform), a universit
 - **Milestone 2:** the SQL Server database, in `DatabasesProject/`.
 - **Milestone 3:** an ASP.NET Core MVC site on top of it, in `GCAIMP UI/GCAIMP UI/`.
 
-The assignment text is in `GCAIMP Milestone 2.pdf` and `GCAIMP Milestone 3.pdf`. `GC plan.md` holds the General-component plan, its decisions and its progress, with tick boxes. Keep it updated when finishing work.
+The assignment PDFs (Milestone 2 and Milestone 3) are not in the repository. `plan.md` holds the Component 1 plan (Academic Structure & Course Offerings), its decisions D1-D18 and its progress, with tick boxes. Keep it updated when finishing work.
 
 Layout:
 - `DatabasesProject/`: `tables.sql`, `procedures.sql` (procedures and table-valued functions), `Insertions.sql` (seed data), `executions.sql` (sample calls). No `USE` statements: they run against whichever database you pass.
 - `GCAIMP UI/GCAIMP UI/`: the web app (.NET 11, `RootNamespace` `GCAIMP_UI`). The solution file is `GCAIMP UI/GCAIMP UI.slnx`.
-- `tests/test-cases/general-component.md`: manual black-box test cases for the General component. There is no automated test project.
+- `tests/test-cases/`: manual black-box test cases, one file per component: `general-component.md`, `component-1.md`, `component-3.md`. There is no automated test project.
 
-## Hooks and protected folders (`.claude/`)
+## Hooks and protected folders (`claude/.claude/`)
+
+These live in `claude/.claude/`, not `.claude/`, so Claude Code does not load them: the hooks and agents below are not active until that folder is moved to `.claude/`. `.claude/` holds only `launch.json` (runs the site on `GCAIMP_Clean` at port 5080).
 
 - `hooks/ProtectedFolders.cs` (PreToolUse) makes `DatabasesProject/` and `tests/test-cases/` read-only. It also blocks shell commands that mention those paths together with anything that looks like a write. Read them with the Read, Grep and Glob tools. Only the `test-case-writer` subagent may write in `tests/test-cases/`. Changing SQL needs the user to remove `DatabasesProject` from the `Protected` array first, then put it back.
 - `hooks/CompileChecker.cs` (PostToolUse) runs `dotnet build` on the owning project after every edit to `.cs`, `.cshtml`, `.razor` or `.csproj`, and reports compile errors. A running copy of the site locks `bin/.../GCAIMP UI.exe` and makes this build fail with MSB3027. Stop it before editing.
@@ -43,7 +45,9 @@ Seed logins (from `Insertions.sql` and `executions.sql`):
 - System Admin: member 18, `amr.shawky@giu-demo.edu` / `Admin2026`.
 - Seeded members: `Welcome2026`, and they must change it at first login.
 
-`executions.sql` suspends member 1. Component 1 rules use today's date: offerings and TA assignments are refused for semesters whose `EndDate` has passed (`Services/SemesterService` picks the current semester the same way). `plan.md` holds the Component 1 plan and decisions D1-D18; `tests/test-cases/component-1.md` its test cases.
+`executions.sql` suspends member 1.
+
+Component 1 rules use today's date: offerings and TA assignments are refused for semesters whose `EndDate` has passed, and `Services/SemesterService` picks the current semester the same way. So `executions.sql` step 1.18 (an offering in Winter 2026/2027) fails once that semester ends on 2027-01-31.
 
 ## Architecture (web app)
 
