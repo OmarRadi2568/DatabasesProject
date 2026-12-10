@@ -224,7 +224,16 @@ EXEC AddCorrectiveAction
 -- 2.7 ViewUnmetAssessments: unmet assessments in the offerings of Instructor 4.
 SELECT * FROM ViewUnmetAssessments(4);
 
--- 2.8 SubmitModificationProposal: Instructor 4 proposes a change linked to Assessment 14 (becomes Proposal 6).
+-- 2.8a PlaceCourseInVersion: places CSEN330 in semester 5 of the draft V3, so a proposal on V3 can name it.
+EXEC PlaceCourseInVersion
+    @ProgramID = 1,
+    @VersionLabel = 'V3',
+    @AcademicYear = '2026/2027',
+    @CourseCode = 'CSEN330',
+    @StudySemesterNo = 5,
+    @IsMandatory = 1;
+
+-- 2.8 SubmitModificationProposal: Instructor 4 proposes a change to the draft V3, linked to Assessment 14 (becomes Proposal 6).
 EXEC SubmitModificationProposal
     @ProposerID = 4,
     @Title = 'Add a networking lab',
@@ -234,18 +243,19 @@ EXEC SubmitModificationProposal
     @ProposedStateSummary = 'One weekly networking lab',
     @CourseCode = 'CSEN330',
     @ProgramID = 1,
-    @VersionLabel = 'V2',
-    @AcademicYear = '2025/2026',
+    @VersionLabel = 'V3',
+    @AcademicYear = '2026/2027',
     @AssessmentID = 14;
 
--- 2.9 ReviseModificationProposal: Proposal 3 was returned for revision, so it can be revised.
+-- 2.9 ReviseModificationProposal: Proposal 3 (by Instructor 14) was returned for revision, so its proposer can revise it.
 EXEC ReviseModificationProposal
     @ProposalID = 3,
+    @ProposerID = 14,
     @Rationale = 'Industry demand for security skills, linked to PLO4 on ethics and professional practice',
     @ProposedStateSummary = 'CSEN320 added to the elective pool with a security ethics module';
 
--- 2.10 ViewProposalStatus: approval history of Proposal 1.
-SELECT * FROM ViewProposalStatus(1);
+-- 2.10 ViewProposalStatus: approval history of Proposal 1, as seen by its proposer (Instructor 4).
+SELECT * FROM ViewProposalStatus(1, 4) ORDER BY ApprovalID;
 
 -- 2.11 ViewCurriculumVersion: courses of Program 1, Version V2.
 SELECT * FROM ViewCurriculumVersion(1, 'V2', '2025/2026');
@@ -421,7 +431,7 @@ SELECT * FROM ViewAssessmentsBelowTarget(1, 3);
 -- 4.7 TrackCorrectiveActionEffect: attainment of CSEN101 ILO2 over the semesters.
 SELECT * FROM TrackCorrectiveActionEffect('CSEN101', 'ILO2');
 
--- 4.8 ViewPendingProposals: proposals of Program 1 with no final decision.
+-- 4.8 ViewPendingProposals: proposals of Program 1 awaiting a reviewer (new ones, and Proposal 3 revised in 2.9).
 SELECT * FROM ViewPendingProposals(1);
 
 -- 4.9 ReviewModificationProposal: Reviewer 13 approves Proposal 6.
@@ -522,11 +532,12 @@ EXEC PlaceCourseInVersion
     @StudySemesterNo = 5,
     @IsMandatory = 1;
 
--- 5.8 ApproveCurriculumVersion: V4 becomes Active and the old Active version is archived.
+-- 5.8 ApproveCurriculumVersion: Dean 1 (Faculty 1) approves V4; it becomes Active and the old Active version is archived.
 EXEC ApproveCurriculumVersion
     @ProgramID = 1,
     @VersionLabel = 'V4',
-    @AcademicYear = '2027/2028';
+    @AcademicYear = '2027/2028',
+    @DeanID = 1;
 
 -- 5.9 ViewFacultyInitiatives: Approved initiatives of Faculty 1.
 SELECT * FROM ViewFacultyInitiatives(1, 'Approved');
@@ -684,3 +695,42 @@ EXEC NotifyOverdueMilestone
 EXEC NotifyAccreditationDeadline
     @ProgramID = 4,
     @DaysAhead = 365;
+
+-- =====================================================================
+-- 8) Milestone 3: General component (web login)
+-- Password hashes are made by the web app (salted PBKDF2); the ones below
+-- belong to the passwords named in each comment.
+-- =====================================================================
+
+-- 8.1 RegisterSystemAdmin: a new System Admin in Faculty 1 (becomes Member 18), password Admin2026.
+EXEC RegisterSystemAdmin
+    @FullName = 'Amr Shawky',
+    @UniversityIDNo = 'GIU-1018',
+    @Email = 'amr.shawky@giu-demo.edu',
+    @Phone = '01000001018',
+    @AcademicRank = 'Professor',
+    @EmploymentStatus = 'Full-time',
+    @FacultyID = 1,
+    @PasswordHash = 'v1.100000.vyp1m/WBHTxUkdBgf+pMTQ==.b6UqblhwcqQiqkykT9dB6VZQdy1LJrr6+px6SVBTQzo=';
+
+-- 8.2 LoginUser: login row (hash, status, roles) of the admin from 8.1.
+EXEC LoginUser @Email = 'amr.shawky@giu-demo.edu';
+
+-- 8.3 LoginUser: refused, Member 15 is Suspended in Insertions.sql (re-activated in 1.4, so suspend first).
+EXEC UpdateAccountStatus @MemberID = 15, @AccountStatus = 'Suspended';
+EXEC LoginUser @Email = 'mahmoud.gaber@giu-demo.edu';
+EXEC UpdateAccountStatus @MemberID = 15, @AccountStatus = 'Active';
+
+-- 8.4 SetMemberPassword: Member 4 chooses their own password NewPass2026 (clears the forced change).
+EXEC SetMemberPassword
+    @MemberID = 4,
+    @PasswordHash = 'v1.100000.vtZhYOK3Vb6F4fkBklBpOw==.F/iMG7NaAKYep+K26TLFUtZ8DWiYf+PE1wc761gTFVQ=',
+    @MustChangePassword = 0;
+
+-- 8.5 UpdateProfilePicture: stores the path of Member 4's uploaded picture.
+EXEC UpdateProfilePicture
+    @MemberID = 4,
+    @ProfilePicturePath = '/uploads/4-example.png';
+
+-- 8.6 LogoutUser: Member 4 logs out.
+EXEC LogoutUser @MemberID = 4;

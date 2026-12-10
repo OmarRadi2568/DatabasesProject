@@ -1,6 +1,8 @@
 
 IF OBJECT_ID('FK_Faculty_Dean', 'F') IS NOT NULL
     ALTER TABLE Faculty DROP CONSTRAINT FK_Faculty_Dean;
+IF OBJECT_ID('FK_MP_RevisedFor', 'F') IS NOT NULL
+    ALTER TABLE Modification_Proposal DROP CONSTRAINT FK_MP_RevisedFor;
 GO
 
 DROP TABLE IF EXISTS Audit_Log;
@@ -83,6 +85,11 @@ CREATE TABLE Academic_Member (
     EmploymentStatus VARCHAR(50)  NULL,
     AccountStatus    VARCHAR(50)  NOT NULL CONSTRAINT DF_Member_AccountStatus DEFAULT 'Active',
     FacultyID        INT          NOT NULL,
+    -- Milestone 3 (web login). PasswordHash holds only the salted hash made by the web app; NULL = no password set yet.
+    PasswordHash       VARCHAR(500) NULL,
+    MustChangePassword BIT          NOT NULL CONSTRAINT DF_Member_MustChange DEFAULT 0,
+    IsSystemAdmin      BIT          NOT NULL CONSTRAINT DF_Member_IsAdmin DEFAULT 0,
+    ProfilePicturePath VARCHAR(300) NULL,
     CONSTRAINT PK_Academic_Member PRIMARY KEY (MemberID),
     CONSTRAINT UQ_Member_UniID    UNIQUE (UniversityIDNo),
     CONSTRAINT UQ_Member_Email    UNIQUE (Email),
@@ -382,6 +389,8 @@ CREATE TABLE Modification_Proposal (
     VersionLabel          VARCHAR(20)   NULL,
     AcademicYear          VARCHAR(50)   NULL,
     AssessmentID          INT           NULL,
+    -- Milestone 3: the 'Returned for Revision' Approval_Record this proposal was last revised for (FK added after Approval_Record).
+    RevisedForApprovalID  INT           NULL,
     CONSTRAINT PK_Modification_Proposal PRIMARY KEY (ProposalID),
     CONSTRAINT FK_MP_Proposer FOREIGN KEY (ProposerID) REFERENCES Academic_Instructor(MemberID),
     CONSTRAINT FK_MP_Course   FOREIGN KEY (CourseCode) REFERENCES Course(CourseCode),
@@ -482,6 +491,11 @@ CREATE TABLE Approval_Record (
     CONSTRAINT FK_AP_Proposal   FOREIGN KEY (ProposalID)   REFERENCES Modification_Proposal(ProposalID),
     CONSTRAINT FK_AP_Initiative FOREIGN KEY (InitiativeID) REFERENCES Innovation_Initiative(InitiativeID)
 );
+GO
+
+-- Now that Approval_Record exists, link a revised proposal to the return it answered.
+ALTER TABLE Modification_Proposal
+    ADD CONSTRAINT FK_MP_RevisedFor FOREIGN KEY (RevisedForApprovalID) REFERENCES Approval_Record(ApprovalID);
 GO
 
 CREATE TABLE Tool (

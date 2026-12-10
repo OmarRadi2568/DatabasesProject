@@ -552,3 +552,32 @@ INSERT INTO Audit_Log (ActionType, LoggedAt, ChangeSummary, ActorID, ProposalID,
 ('Evidence Uploaded',    '2026-09-28 16:00', 'Evidence 1 uploaded',               4,  NULL, NULL, NULL, NULL, 1),
 ('Initiative Escalated', '2026-10-10 11:00', 'Dean escalated initiative 4',       2,  NULL, 10,   4,    NULL, NULL);
 GO
+
+-- =====================================================================
+-- Milestone 3 (General component): first passwords for the seeded members.
+-- Every member below starts with the password  Welcome2026  and must change
+-- it at first login. Each hash is salted PBKDF2-SHA256 in the web app's format
+-- (v1.<iterations>.<salt>.<key>); the plain password is never stored.
+-- No System Admin is seeded: create one with the site's Register page
+-- (or RegisterSystemAdmin in executions.sql).
+-- =====================================================================
+UPDATE Academic_Member SET MustChangePassword = 1, PasswordHash = CASE MemberID
+    WHEN  1 THEN 'v1.100000.mGCtuESCpZl5X9fJ+gTIDA==.+XY2YGhjLTTYUzSJ2kWDHq/iMz5XLtQz/s0nf3N57eE='
+    WHEN  2 THEN 'v1.100000.0nk0oXI2mEYez47/jZd22g==.J8f6sdBF2FQAl1/d+6n8q3BGsL2cFLyyfYSnPsWG5Mc='
+    WHEN  3 THEN 'v1.100000.vNn3r5UgoyxY+xpKCjLdrw==.l9eGFs+iTemLMEnAohuMRBsQmL0nKTrkMvY6mMZKflE='
+    WHEN  4 THEN 'v1.100000.O5qQrg/hveoJAp1rRW54dw==.tMyGA1ZrSy+SvSp2epQcBzfwF6RWa9pbWXvjfv3brcU='
+    WHEN  5 THEN 'v1.100000.ZIul2o/dC0/DafZpWAmWXQ==.X9xNiyzCc8W+BzeYDT5bW3BH2YkxJtSLY1Xm3j2U9zA='
+    WHEN  6 THEN 'v1.100000.x67V184Sy0QzXZMTXFMeVg==.wGNGHLFRKygMK3gJzepc3PjaXZQftK1TPae+Y4nOKmI='
+    WHEN  7 THEN 'v1.100000.mKdH5gZIpDdEFJXBCSFmIA==.VH5nrdTIIqtl7woHPRnXks9wJnKnhDTsCR8LMFtLQqk='
+    WHEN  8 THEN 'v1.100000.HxMJTXgEaEDP4j8ZwkAqfw==.QVYCt0NKuO92MBkT+z7Aoo6Mdc0BoxBwGLscMzGt3pk='
+    WHEN  9 THEN 'v1.100000.SLn9lx/YhPkHYbZR10MfZA==.cb3aDbWPzT9N06UhjN57nr68alR+BDIpOpRiYh8QpJQ='
+    WHEN 10 THEN 'v1.100000.bQlvkhKBmMMqw17AALSAgw==.j1PJw1vXtvtzHrS3HOI1auGGO96TquQZ+KJKWHkKhSg='
+    WHEN 11 THEN 'v1.100000.P6PzdDjE52u3OnQvczicAQ==.OBA5cE/7bGCd4TvRs+hUfkKKTinzBLEKTqwv8TD1SWY='
+    WHEN 12 THEN 'v1.100000.MIZ4r5FYQPSQP5kOyUOi5A==.Ric00GB9q2tt1B//8/umR+J6AGRspXE2MLKm8YSkZ/Y='
+    WHEN 13 THEN 'v1.100000.KoswBZ56Csk66Dyf5q6aTg==.87am/36CJ0qLch2SrD2GCGwJf/wZeW6y7Ib0lXpK7/k='
+    WHEN 14 THEN 'v1.100000.fXJFtzd7YNkJnSRhT8GSrA==.Ok+Cc5fhcoD1g2097M2N8Wf0TruLCPZ884brITPtN7M='
+    WHEN 15 THEN 'v1.100000.j1bFgvkxQUIdnXAtl+MPGg==.hYQannPNOx1O/daCn+XsAiseRrH7U6Ta+50zGpn0tRw='
+    WHEN 16 THEN 'v1.100000.cnR5SXUBahpQNdyKzWHdPg==.DteiCgXyb8cxWqr4m3Jca8Q7lU7TyKwUDArS0zPqyws='
+END
+WHERE MemberID BETWEEN 1 AND 16;
+GO

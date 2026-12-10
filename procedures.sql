@@ -83,7 +83,8 @@ CREATE OR ALTER FUNCTION ViewMemberInfo (@MemberID INT)
 RETURNS TABLE
 AS RETURN
 (
-    SELECT M.*,
+    SELECT M.MemberID, M.FullName, M.UniversityIDNo, M.Email, M.Phone, M.AcademicRank,
+           M.EmploymentStatus, M.AccountStatus, M.FacultyID, M.IsSystemAdmin, M.ProfilePicturePath,
            I.MemberID AS InstructorID, I.ResearchArea, I.OfficeLocation, I.TeachingLoad,
            T.MemberID AS TAID, T.AssistantLevel, T.SupervisorID,
            D.MemberID AS DeanID, D.ApprovalAuthorityScope,
@@ -1523,10 +1524,73 @@ BEGIN
         SELECT 'Proposer is not an instructor' AS ConfirmationMessage; RETURN;
     END
 
-    IF (@VersionLabel IS NOT NULL OR @AcademicYear IS NOT NULL)
-       AND NOT EXISTS(SELECT 1 FROM Curriculum_Version WHERE ProgramID = @ProgramID AND VersionLabel = @VersionLabel AND AcademicYear = @AcademicYear)
+    -- Milestone 3: required fields and allowed values.
+    SET @Title = NULLIF(LTRIM(RTRIM(@Title)), '');
+    SET @CourseCode = NULLIF(LTRIM(RTRIM(@CourseCode)), '');
+
+    IF @Title IS NULL
     BEGIN
-        SELECT 'Curriculum version doesnt exist' AS ConfirmationMessage; RETURN;
+        SELECT 'The title is required. Enter a short title for the proposal.' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Exact match: case-sensitive, and trailing spaces are not ignored.
+    IF @ModificationType IS NULL
+       OR NOT EXISTS (SELECT 1 FROM (VALUES ('Content Update'), ('Semester Change'), ('Course Addition'), ('Prerequisite Change')) t(Name)
+                      WHERE t.Name COLLATE Latin1_General_BIN = @ModificationType
+                        AND DATALENGTH(t.Name) = DATALENGTH(@ModificationType))
+    BEGIN
+        SELECT 'The modification type must be Content Update, Semester Change, Course Addition or Prerequisite Change. Choose one of them.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @ProgramID IS NULL OR @VersionLabel IS NULL OR @AcademicYear IS NULL
+    BEGIN
+        SELECT 'The program and the curriculum version are required. Choose both.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF NOT EXISTS(SELECT 1 FROM Program p JOIN Academic_Member m ON m.FacultyID = p.FacultyID
+                  WHERE p.ProgramID = @ProgramID AND m.MemberID = @ProposerID)
+    BEGIN
+        SELECT 'The program is not in your faculty. Choose a program of your own faculty.' AS ConfirmationMessage; RETURN;
+    END
+
+    DECLARE @VersionStatus VARCHAR(50);
+    SELECT @VersionStatus = VersionStatus FROM Curriculum_Version
+    WHERE ProgramID = @ProgramID AND VersionLabel = @VersionLabel AND AcademicYear = @AcademicYear;
+
+    IF @VersionStatus IS NULL
+    BEGIN
+        SELECT 'Curriculum version doesnt exist for this program. Choose one of the program''s versions.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @VersionStatus NOT IN ('Active', 'Draft')
+    BEGIN
+        SELECT 'The curriculum version is ' + @VersionStatus + '. Choose the Active or a Draft version.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @CourseCode IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Version_Course
+                                              WHERE ProgramID = @ProgramID AND VersionLabel = @VersionLabel
+                                                AND AcademicYear = @AcademicYear AND CourseCode = @CourseCode)
+    BEGIN
+        SELECT 'The course is not part of the chosen curriculum version. Choose a course of that version or leave it empty.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @AssessmentID IS NOT NULL AND @CourseCode IS NULL
+    BEGIN
+        SELECT 'An assessment can only be linked together with its course. Choose the course first.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @AssessmentID IS NOT NULL AND NOT EXISTS(
+            SELECT 1
+            FROM Outcome_Assessment oa
+            JOIN Course_Offering co ON oa.CourseCode = co.CourseCode
+                AND oa.SemesterID = co.SemesterID
+                AND oa.SectionID = co.SectionID
+            WHERE oa.AssessmentID = @AssessmentID
+              AND co.InstructorID = @ProposerID
+              AND oa.TargetMet = 0
+              AND oa.CourseCode = @CourseCode)
+    BEGIN
+        SELECT 'The assessment must be one of your own assessments of the chosen course that missed its target. Choose another assessment or leave it empty.' AS ConfirmationMessage; RETURN;
     END
 
     INSERT INTO Modification_Proposal (
@@ -1568,6 +1632,7 @@ GO
 
 CREATE OR ALTER PROCEDURE ReviseModificationProposal
     @ProposalID INT,
+    @ProposerID INT,
     @Rationale VARCHAR(1000),
     @ProposedStateSummary VARCHAR(1000)
 AS
@@ -1581,21 +1646,41 @@ BEGIN
         SELECT 'Proposal doesnt exist' AS ConfirmationMessage; RETURN;
     END
 
+    -- Milestone 3: only the proposer can revise their proposal.
+    IF NOT EXISTS(SELECT 1 FROM Modification_Proposal WHERE ProposalID = @ProposalID AND ProposerID = @ProposerID)
+    BEGIN
+        SELECT 'Only the instructor who submitted this proposal can revise it.' AS ConfirmationMessage; RETURN;
+    END
+
+    DECLARE @LatestID INT = (SELECT MAX(ApprovalID) FROM Approval_Record WHERE ProposalID = @ProposalID);
+
     IF NOT EXISTS(SELECT 1 FROM Approval_Record
-                  WHERE ApprovalID = (SELECT MAX(ApprovalID) FROM Approval_Record WHERE ProposalID = @ProposalID)
+                  WHERE ApprovalID = @LatestID
                     AND Decision = 'Returned for Revision')
     BEGIN
-        SELECT 'Proposal was not returned for revision' AS ConfirmationMessage; RETURN;
+        SELECT 'Proposal was not returned for revision, so it cannot be revised now.' AS ConfirmationMessage; RETURN;
     END
+
+    SET @Rationale = NULLIF(LTRIM(RTRIM(@Rationale)), '');
+    SET @ProposedStateSummary = NULLIF(LTRIM(RTRIM(@ProposedStateSummary)), '');
 
     IF @Rationale IS NULL AND @ProposedStateSummary IS NULL
     BEGIN
-        SELECT 'Rationale and proposed state summary cannot both be NULL' AS ConfirmationMessage; RETURN;
+        SELECT 'Rationale and proposed state summary cannot both be empty. Enter at least one of them.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Modification_Proposal
+              WHERE ProposalID = @ProposalID
+                AND ISNULL(Rationale, '') = ISNULL(ISNULL(@Rationale, Rationale), '')
+                AND ISNULL(ProposedStateSummary, '') = ISNULL(ISNULL(@ProposedStateSummary, ProposedStateSummary), ''))
+    BEGIN
+        SELECT 'Nothing changed. Edit the rationale or the proposed state to answer the comments.' AS ConfirmationMessage; RETURN;
     END
 
     UPDATE Modification_Proposal
     SET Rationale = ISNULL(@Rationale, Rationale),
-        ProposedStateSummary = ISNULL(@ProposedStateSummary, ProposedStateSummary)
+        ProposedStateSummary = ISNULL(@ProposedStateSummary, ProposedStateSummary),
+        RevisedForApprovalID = @LatestID
     WHERE ProposalID = @ProposalID;
 
     SELECT 'Modification proposal revised successfully.' AS ConfirmationMessage;
@@ -1607,14 +1692,17 @@ BEGIN
 END;
 GO
 
+-- Milestone 3: @ProposerID limits the history to the proposer's own proposals; ApprovalID gives the order.
 CREATE OR ALTER FUNCTION ViewProposalStatus(
-    @ProposalID INT
+    @ProposalID INT,
+    @ProposerID INT
 )
 RETURNS TABLE
 AS
 RETURN
 (
     SELECT
+        ar.ApprovalID,
         ar.Decision,
         ar.DecisionLevel,
         m.FullName AS Approver,
@@ -1622,7 +1710,9 @@ RETURN
         ar.Comments
     FROM Approval_Record ar
     JOIN Academic_Member m ON ar.DeciderID = m.MemberID
+    JOIN Modification_Proposal p ON p.ProposalID = ar.ProposalID
     WHERE ar.ProposalID = @ProposalID
+      AND p.ProposerID = @ProposerID
 );
 GO
 
@@ -2627,6 +2717,8 @@ RETURN
 GO
 
 --8
+-- Milestone 3: "pending" = awaiting a reviewer: no decision yet ('New'), or the latest decision is
+-- 'Returned for Revision' and the proposer has revised it since ('Revised').
 CREATE OR ALTER FUNCTION ViewPendingProposals (@ProgramID INT)
 RETURNS TABLE
 AS
@@ -2634,18 +2726,21 @@ RETURN
     SELECT p.ProposalID,
            p.Title,
            m.FullName AS Proposer,
-           p.SubmissionDate
+           p.SubmissionDate,
+           CASE WHEN latest.ApprovalID IS NULL THEN 'New' ELSE 'Revised' END AS Status
     FROM Modification_Proposal p
     INNER JOIN Academic_Member m ON m.MemberID = p.ProposerID
+    OUTER APPLY (SELECT TOP 1 ar.ApprovalID, ar.Decision
+                 FROM Approval_Record ar
+                 WHERE ar.ProposalID = p.ProposalID
+                 ORDER BY ar.ApprovalID DESC) latest
     WHERE (p.ProgramID = @ProgramID
            OR p.CourseCode IN (SELECT vc.CourseCode
                                FROM Version_Course vc
                                WHERE vc.ProgramID = @ProgramID))
-      AND NOT EXISTS (SELECT *
-                      FROM Approval_Record ar
-                      WHERE ar.ProposalID = p.ProposalID
-                        AND ar.DecisionLevel IN ('Dean', 'University')
-                        AND ar.Decision IN ('Approved', 'Rejected'));
+      AND (latest.ApprovalID IS NULL
+           OR (latest.Decision = 'Returned for Revision'
+               AND p.RevisedForApprovalID = latest.ApprovalID));
 GO
 
 --9
@@ -2690,13 +2785,70 @@ BEGIN
         RETURN;
     END
 
+    -- Milestone 3: comments explain a rejection or a return.
+    SET @Comments = NULLIF(LTRIM(RTRIM(@Comments)), '');
+    IF @Decision <> 'Approved' AND @Comments IS NULL
+    BEGIN
+        SELECT 'Comments are required when you reject or return a proposal. Explain the reason or what must change.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    -- Milestone 3: the proposal's program must be in the reviewer's faculty.
+    IF NOT EXISTS (SELECT 1
+                   FROM Modification_Proposal p
+                   JOIN Academic_Member r ON r.MemberID = @ReviewerID
+                   WHERE p.ProposalID = @ProposalID
+                     AND (EXISTS (SELECT 1 FROM Program pr
+                                  WHERE pr.ProgramID = p.ProgramID AND pr.FacultyID = r.FacultyID)
+                          OR (p.ProgramID IS NULL
+                              AND EXISTS (SELECT 1 FROM Version_Course vc
+                                          JOIN Program pr ON pr.ProgramID = vc.ProgramID
+                                          WHERE vc.CourseCode = p.CourseCode AND pr.FacultyID = r.FacultyID))))
+    BEGIN
+        SELECT 'This proposal belongs to a program of another faculty. You can only review proposals of your own faculty''s programs.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    -- Milestone 3: only a proposal awaiting a reviewer (no decision yet, or revised after a return) can be reviewed.
+    DECLARE @LatestID INT, @LatestDecision VARCHAR(50), @RevisedFor INT;
+    SELECT TOP 1 @LatestID = ApprovalID, @LatestDecision = Decision
+    FROM Approval_Record WHERE ProposalID = @ProposalID ORDER BY ApprovalID DESC;
+    SELECT @RevisedFor = RevisedForApprovalID FROM Modification_Proposal WHERE ProposalID = @ProposalID;
+
+    IF @LatestID IS NOT NULL
+       AND NOT (@LatestDecision = 'Returned for Revision' AND ISNULL(@RevisedFor, -1) = @LatestID)
+    BEGIN
+        SELECT CASE WHEN @LatestDecision = 'Returned for Revision'
+                    THEN 'The proposal is waiting for the instructor to revise it, so it cannot be reviewed yet.'
+                    ELSE 'The proposal is not awaiting a review (its latest decision is ' + @LatestDecision + '). Choose a proposal from the pending list.'
+               END AS ConfirmationMessage;
+        RETURN;
+    END
+
+    DECLARE @NotifyResult VARCHAR(1000);
+
+    BEGIN TRAN;
+
     INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, ProposalID)
     VALUES (@Decision, 'Reviewer', @Comments, @ReviewerID, @ProposalID);
+
+    EXEC NotifyApprovalDecision @MemberID = @ProposerID, @ItemType = 'Proposal', @ItemID = @ProposalID,
+         @Decision = @Decision, @Silent = 1, @ResultMessage = @NotifyResult OUTPUT;
+
+    IF @NotifyResult IS NULL OR @NotifyResult NOT LIKE '%successfully%'
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SELECT 'The decision was not saved because the proposer could not be notified. Nothing was changed. Try again; if it keeps failing, contact the site administrator.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    COMMIT;
 
     SELECT 'Review decision recorded successfully.' AS ConfirmationMessage;
     END TRY
 
     BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
         SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
     END CATCH
 END;
@@ -3084,17 +3236,58 @@ BEGIN
                                           FROM Approval_Record ar2
                                           WHERE ar2.ProposalID = @ProposalID))
     BEGIN
-        SELECT 'The proposal is not awaiting a dean decision (it needs a reviewer approval first).' AS ConfirmationMessage;
+        -- Milestone 3: name the proposal's current state so the dean knows why.
+        DECLARE @LastID INT, @LastDecision VARCHAR(50), @LastLevel VARCHAR(50), @RevisedFor INT;
+        SELECT TOP 1 @LastID = ApprovalID, @LastDecision = Decision, @LastLevel = DecisionLevel
+        FROM Approval_Record WHERE ProposalID = @ProposalID ORDER BY ApprovalID DESC;
+        SELECT @RevisedFor = RevisedForApprovalID FROM Modification_Proposal WHERE ProposalID = @ProposalID;
+
+        SELECT CASE
+                 WHEN @LastID IS NULL
+                   THEN 'The proposal is not awaiting a dean decision: no reviewer has decided on it yet, so it needs a reviewer approval first.'
+                 WHEN @LastDecision = 'Returned for Revision' AND ISNULL(@RevisedFor, -1) = @LastID
+                   THEN 'The proposal is not awaiting a dean decision: it was revised and is back with the curriculum reviewers, so it needs a reviewer approval first.'
+                 WHEN @LastDecision = 'Returned for Revision'
+                   THEN 'The proposal is not awaiting a dean decision: it was returned for revision and is waiting for the instructor to revise it.'
+                 WHEN @LastLevel = 'Reviewer'
+                   THEN 'The proposal is not awaiting a dean decision: a reviewer rejected it, so it does not reach the dean.'
+                 ELSE 'The proposal has already been decided (latest decision: ' + @LastLevel + ' ' + @LastDecision + '). Choose an item from Awaiting my decision.'
+               END AS ConfirmationMessage;
         RETURN;
     END
 
+    -- Milestone 3: comments explain a rejection or a return.
+    SET @Comments = NULLIF(LTRIM(RTRIM(@Comments)), '');
+    IF @Decision <> 'Approved' AND @Comments IS NULL
+    BEGIN
+        SELECT 'Comments are required when you reject or return a proposal. Explain the reason or what must change.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    DECLARE @NotifyResult VARCHAR(1000);
+
+    BEGIN TRAN;
+
     INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, ProposalID)
     VALUES (@Decision, 'Dean', @Comments, @DeanID, @ProposalID);
+
+    EXEC NotifyApprovalDecision @MemberID = @ProposerID, @ItemType = 'Proposal', @ItemID = @ProposalID,
+         @Decision = @Decision, @Silent = 1, @ResultMessage = @NotifyResult OUTPUT;
+
+    IF @NotifyResult IS NULL OR @NotifyResult NOT LIKE '%successfully%'
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SELECT 'The decision was not saved because the proposer could not be notified. Nothing was changed. Try again; if it keeps failing, contact the site administrator.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    COMMIT;
 
     SELECT 'Dean decision recorded successfully.' AS ConfirmationMessage;
     END TRY
 
     BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
         SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
     END CATCH
 END;
@@ -3442,12 +3635,27 @@ GO
 CREATE OR ALTER PROCEDURE ApproveCurriculumVersion
     @ProgramID INT,
     @VersionLabel VARCHAR(20),
-    @AcademicYear VARCHAR(50)
+    @AcademicYear VARCHAR(50),
+    @DeanID INT
 AS
 BEGIN
     SET NOCOUNT ON;
 
     BEGIN TRY
+
+    -- Milestone 3: only the dean of the program's faculty can approve its curriculum versions.
+    IF NOT EXISTS (SELECT 1 FROM Dean WHERE MemberID = @DeanID)
+    BEGIN
+        SELECT 'Member is not a dean.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    IF NOT EXISTS (SELECT 1 FROM Program p JOIN Faculty f ON f.FacultyID = p.FacultyID
+                   WHERE p.ProgramID = @ProgramID AND f.DeanID = @DeanID)
+    BEGIN
+        SELECT 'The program does not belong to your faculty. You can only approve versions of your own faculty''s programs.' AS ConfirmationMessage;
+        RETURN;
+    END
 
     DECLARE @Status VARCHAR(50);
 
@@ -3885,6 +4093,13 @@ BEGIN
         SELECT 'Decision must be Approved, Rejected or Returned for Revision' AS ConfirmationMessage; RETURN;
     END
 
+    -- Milestone 3: comments explain a rejection or a return.
+    SET @Comments = NULLIF(LTRIM(RTRIM(@Comments)), '');
+    IF @Decision <> 'Approved' AND @Comments IS NULL
+    BEGIN
+        SELECT 'Comments are required when you reject or return an item. Explain the reason or what must change.' AS ConfirmationMessage; RETURN;
+    END
+
     IF @ItemType = 'Initiative' AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative
                                                WHERE InitiativeID = @ItemID
                                                  AND InitiativeStatus = 'Escalated')
@@ -3939,6 +4154,23 @@ BEGIN
         UPDATE Innovation_Initiative
         SET InitiativeStatus = @Decision
         WHERE InitiativeID = @ItemID;
+    END
+
+    -- Milestone 3: notify the proposer / submitter in the same transaction.
+    DECLARE @Recipient INT, @NotifyResult VARCHAR(1000);
+    IF @ItemType = 'Proposal'
+        SELECT @Recipient = ProposerID FROM Modification_Proposal WHERE ProposalID = @ItemID;
+    ELSE
+        SELECT @Recipient = SubmitterID FROM Innovation_Initiative WHERE InitiativeID = @ItemID;
+
+    EXEC NotifyApprovalDecision @MemberID = @Recipient, @ItemType = @ItemType, @ItemID = @ItemID,
+         @Decision = @Decision, @Silent = 1, @ResultMessage = @NotifyResult OUTPUT;
+
+    IF @NotifyResult IS NULL OR @NotifyResult NOT LIKE '%successfully%'
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SELECT 'The decision was not saved because the submitter could not be notified. Nothing was changed. Try again; if it keeps failing, contact the site administrator.' AS ConfirmationMessage;
+        RETURN;
     END
 
     COMMIT;
@@ -4347,6 +4579,8 @@ RETURN
         m.AcademicRank,
         m.EmploymentStatus,
         m.AccountStatus,
+        m.IsSystemAdmin,
+        m.ProfilePicturePath,
         f.FacultyName AS Faculty,
         STUFF((
             SELECT ', ' + r.RoleName
@@ -4681,11 +4915,17 @@ RETURN
 GO
 
 
+-- Milestone 3: @Silent = 1 is used when a decision procedure calls this one inside its own
+-- transaction. Then nothing is SELECTed and no transaction is opened or rolled back here; the
+-- outcome is returned in @ResultMessage (it contains 'successfully' on success) and the caller
+-- rolls back its decision when notifying fails.
 CREATE OR ALTER PROCEDURE NotifyApprovalDecision
     @MemberID INT,
     @ItemType VARCHAR(20),
     @ItemID INT,
-    @Decision VARCHAR(50)
+    @Decision VARCHAR(50),
+    @Silent BIT = 0,
+    @ResultMessage VARCHAR(1000) = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -4693,37 +4933,26 @@ BEGIN
     BEGIN TRY
 
     IF @ItemType IS NULL OR @ItemType NOT IN ('Proposal', 'Initiative')
-    BEGIN
-        SELECT 'ItemType must be Proposal or Initiative' AS ConfirmationMessage; RETURN;
-    END
+        SET @ResultMessage = 'ItemType must be Proposal or Initiative';
+    ELSE IF @ItemType = 'Proposal' AND NOT EXISTS(SELECT 1 FROM Modification_Proposal WHERE ProposalID = @ItemID)
+        SET @ResultMessage = 'Proposal doesnt exist';
+    ELSE IF @ItemType = 'Initiative' AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @ItemID)
+        SET @ResultMessage = 'Initiative doesnt exist';
+    ELSE IF @ItemType = 'Proposal' AND NOT EXISTS(SELECT 1 FROM Modification_Proposal
+                                                  WHERE ProposalID = @ItemID
+                                                    AND ProposerID = @MemberID)
+        SET @ResultMessage = 'The member did not submit this proposal';
+    ELSE IF @ItemType = 'Initiative' AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative
+                                                    WHERE InitiativeID = @ItemID
+                                                      AND SubmitterID = @MemberID)
+        SET @ResultMessage = 'The member did not submit this initiative';
+    ELSE IF @Decision IS NULL OR @Decision = ''
+        SET @ResultMessage = 'Decision cannot be empty';
 
-    IF @ItemType = 'Proposal' AND NOT EXISTS(SELECT 1 FROM Modification_Proposal WHERE ProposalID = @ItemID)
+    IF @ResultMessage IS NOT NULL
     BEGIN
-        SELECT 'Proposal doesnt exist' AS ConfirmationMessage; RETURN;
-    END
-
-    IF @ItemType = 'Initiative' AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @ItemID)
-    BEGIN
-        SELECT 'Initiative doesnt exist' AS ConfirmationMessage; RETURN;
-    END
-
-    IF @ItemType = 'Proposal' AND NOT EXISTS(SELECT 1 FROM Modification_Proposal
-                                             WHERE ProposalID = @ItemID
-                                               AND ProposerID = @MemberID)
-    BEGIN
-        SELECT 'The member did not submit this proposal' AS ConfirmationMessage; RETURN;
-    END
-
-    IF @ItemType = 'Initiative' AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative
-                                               WHERE InitiativeID = @ItemID
-                                                 AND SubmitterID = @MemberID)
-    BEGIN
-        SELECT 'The member did not submit this initiative' AS ConfirmationMessage; RETURN;
-    END
-
-    IF @Decision IS NULL OR @Decision = ''
-    BEGIN
-        SELECT 'Decision cannot be empty' AS ConfirmationMessage; RETURN;
+        IF @Silent = 0 SELECT @ResultMessage AS ConfirmationMessage;
+        RETURN;
     END
 
     DECLARE @ItemTitle VARCHAR(150);
@@ -4741,7 +4970,7 @@ BEGIN
 
     SET @Message = 'A decision was made on your ' + LOWER(@ItemType) + ' "' + @ItemTitle + '" (ID ' + CAST(@ItemID AS VARCHAR(10)) + '): ' + @Decision + '.';
 
-    BEGIN TRAN;
+    IF @Silent = 0 BEGIN TRAN;
 
     INSERT INTO Notification (
         MessageContent,
@@ -4765,15 +4994,23 @@ BEGIN
         @MemberID
     );
 
-    COMMIT;
-
-    SELECT @Message AS ConfirmationMessage,
-        @NewNotificationID AS NewNotificationID;
+    IF @Silent = 0
+    BEGIN
+        COMMIT;
+        SELECT @Message AS ConfirmationMessage,
+            @NewNotificationID AS NewNotificationID;
+    END
+    ELSE
+        SET @ResultMessage = 'Notification sent successfully.';
     END TRY
 
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK;
-        SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
+        SET @ResultMessage = 'Error: ' + ERROR_MESSAGE();
+        IF @Silent = 0
+        BEGIN
+            IF @@TRANCOUNT > 0 ROLLBACK;
+            SELECT @ResultMessage AS ConfirmationMessage;
+        END
     END CATCH
 END;
 GO
@@ -4951,6 +5188,207 @@ BEGIN
 
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK;
+        SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
+    END CATCH
+END;
+GO
+
+/* =====================================================================
+   MILESTONE 3 - GENERAL COMPONENT (registration, login, logout, profile)
+   Passwords are hashed by the web app; the database only stores the hash.
+   ===================================================================== */
+
+CREATE OR ALTER PROCEDURE RegisterSystemAdmin
+    @FullName VARCHAR(150),
+    @UniversityIDNo VARCHAR(50),
+    @Email VARCHAR(150),
+    @Phone VARCHAR(50),
+    @AcademicRank VARCHAR(50),
+    @EmploymentStatus VARCHAR(50),
+    @FacultyID INT,
+    @PasswordHash VARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        IF @FullName IS NULL OR @FullName = ''
+        BEGIN SELECT 'Name cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        IF @UniversityIDNo IS NULL OR @UniversityIDNo = ''
+        BEGIN SELECT 'ID cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        IF @Email IS NULL OR @Email = ''
+        BEGIN SELECT 'E-mail cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        IF @Email NOT LIKE '%@%'
+        BEGIN SELECT 'Wrong E-mail format' AS ConfirmationMessage; RETURN; END
+
+        IF @PasswordHash IS NULL OR @PasswordHash = ''
+        BEGIN SELECT 'Password cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        IF @FacultyID IS NULL OR NOT EXISTS (SELECT 1 FROM Faculty WHERE FacultyID = @FacultyID)
+        BEGIN SELECT 'Faculty doesnt exist' AS ConfirmationMessage; RETURN; END
+
+        IF EXISTS (SELECT 1 FROM Academic_Member WHERE UniversityIDNo = @UniversityIDNo)
+        BEGIN SELECT 'A member with this ID already exists' AS ConfirmationMessage; RETURN; END
+
+        IF EXISTS (SELECT 1 FROM Academic_Member WHERE Email = @Email)
+        BEGIN SELECT 'A member with this Email already exists' AS ConfirmationMessage; RETURN; END
+
+        INSERT INTO Academic_Member (
+            FullName, UniversityIDNo, Email, Phone, AcademicRank, EmploymentStatus,
+            AccountStatus, FacultyID, PasswordHash, MustChangePassword, IsSystemAdmin
+        )
+        VALUES (
+            @FullName, @UniversityIDNo, @Email, @Phone, @AcademicRank, @EmploymentStatus,
+            'Active', @FacultyID, @PasswordHash, 0, 1
+        );
+
+        SELECT 'System admin registered successfully.' AS ConfirmationMessage, SCOPE_IDENTITY() AS NewMemberID;
+    END TRY
+
+    BEGIN CATCH
+        SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
+    END CATCH
+END;
+GO
+
+-- Returns the login row for an e-mail. ConfirmationMessage = 'OK' means the web app may now check
+-- the password against PasswordHash; any other message is the reason the login is refused.
+CREATE OR ALTER PROCEDURE LoginUser
+    @Email VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        IF @Email IS NULL OR @Email = ''
+        BEGIN SELECT 'E-mail cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        DECLARE @MemberID INT, @Status VARCHAR(50), @Hash VARCHAR(500);
+
+        SELECT @MemberID = MemberID, @Status = AccountStatus, @Hash = PasswordHash
+        FROM Academic_Member
+        WHERE Email = @Email;
+
+        IF @MemberID IS NULL
+        BEGIN SELECT 'Invalid e-mail or password' AS ConfirmationMessage; RETURN; END
+
+        IF @Status <> 'Active'
+        BEGIN
+            SELECT 'Your account is ' + @Status + '. Contact a System Admin to have it activated.' AS ConfirmationMessage;
+            RETURN;
+        END
+
+        IF @Hash IS NULL
+        BEGIN
+            SELECT 'No password has been set for this account. Ask a System Admin to reset it.' AS ConfirmationMessage;
+            RETURN;
+        END
+
+        SELECT 'OK' AS ConfirmationMessage,
+               M.MemberID, M.FullName, M.Email, M.AccountStatus, M.PasswordHash,
+               M.MustChangePassword, M.IsSystemAdmin,
+               STUFF((
+                   SELECT ',' + r.RoleName
+                   FROM (
+                       SELECT 'Instructor' AS RoleName FROM Academic_Instructor WHERE MemberID = M.MemberID
+                       UNION ALL
+                       SELECT 'TeachingAssistant' FROM Teaching_Assistant WHERE MemberID = M.MemberID
+                       UNION ALL
+                       SELECT 'Dean' FROM Dean WHERE MemberID = M.MemberID
+                       UNION ALL
+                       SELECT 'Management' FROM University_Management WHERE MemberID = M.MemberID
+                       UNION ALL
+                       SELECT 'CurriculumReviewer' FROM Curriculum_Reviewer WHERE MemberID = M.MemberID
+                   ) r
+                   FOR XML PATH(''), TYPE
+               ).value('.', 'VARCHAR(MAX)'), 1, 1, '') AS Roles
+        FROM Academic_Member M
+        WHERE M.MemberID = @MemberID;
+    END TRY
+
+    BEGIN CATCH
+        SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE LogoutUser
+    @MemberID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        IF NOT EXISTS (SELECT 1 FROM Academic_Member WHERE MemberID = @MemberID)
+        BEGIN SELECT 'Member does not exist.' AS ConfirmationMessage; RETURN; END
+
+        INSERT INTO Audit_Log (ActionType, ChangeSummary, ActorID)
+        VALUES ('Logout', 'Member logged out.', @MemberID);
+
+        SELECT 'Logged out successfully.' AS ConfirmationMessage;
+    END TRY
+
+    BEGIN CATCH
+        SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
+    END CATCH
+END;
+GO
+
+-- Sets a member's password hash. @MustChangePassword = 1 for default/reset passwords,
+-- 0 when the member chose the password themselves.
+CREATE OR ALTER PROCEDURE SetMemberPassword
+    @MemberID INT,
+    @PasswordHash VARCHAR(500),
+    @MustChangePassword BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        IF NOT EXISTS (SELECT 1 FROM Academic_Member WHERE MemberID = @MemberID)
+        BEGIN SELECT 'Member does not exist.' AS ConfirmationMessage; RETURN; END
+
+        IF @PasswordHash IS NULL OR @PasswordHash = ''
+        BEGIN SELECT 'Password cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        IF @MustChangePassword IS NULL
+        BEGIN SELECT 'MustChangePassword cannot be NULL' AS ConfirmationMessage; RETURN; END
+
+        UPDATE Academic_Member
+        SET PasswordHash = @PasswordHash, MustChangePassword = @MustChangePassword
+        WHERE MemberID = @MemberID;
+
+        SELECT 'Password updated successfully.' AS ConfirmationMessage;
+    END TRY
+
+    BEGIN CATCH
+        SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE UpdateProfilePicture
+    @MemberID INT,
+    @ProfilePicturePath VARCHAR(300)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        IF NOT EXISTS (SELECT 1 FROM Academic_Member WHERE MemberID = @MemberID)
+        BEGIN SELECT 'Member does not exist.' AS ConfirmationMessage; RETURN; END
+
+        UPDATE Academic_Member
+        SET ProfilePicturePath = @ProfilePicturePath
+        WHERE MemberID = @MemberID;
+
+        SELECT 'Profile picture updated successfully.' AS ConfirmationMessage;
+    END TRY
+
+    BEGIN CATCH
         SELECT 'Error: ' + ERROR_MESSAGE() AS ConfirmationMessage;
     END CATCH
 END;
