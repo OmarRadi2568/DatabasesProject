@@ -73,6 +73,7 @@ Each role sees only its own menu links. Other roles get *Access denied*.
 | Role | Area | What it does |
 |---|---|---|
 | Any signed-in member | Account | Profile, profile picture (JPEG or PNG, up to 2 MB), change password |
+| Any signed-in member | Notifications | "My notifications": decisions on your proposals and initiatives and announcements for your role, newest first, All / Unread, mark one or all as read |
 | System Admin | Members | Find members, view details, set status, reset password, add members, assign Instructor or Teaching Assistant roles, register other admins |
 | System Admin | Academic structure | List and add programs and courses (Core or Elective), list offerings per semester, create offerings and assign teaching assistants (current and future semesters only) |
 | Instructor | Teaching | "My course offerings": the offerings you teach, per semester |
@@ -80,9 +81,10 @@ Each role sees only its own menu links. Other roles get *Access denied*.
 | Instructor | Proposals | Submit a modification proposal, list your own, view its history, revise it |
 | Instructor | Learning outcomes | "My courses" (courses you teach now or next): add and edit their ILOs, map an ILO to a PLO, list your mappings with their status. "My offerings" (any semester): record ILO assessments and list them per offering. "Unmet assessments": add or edit a corrective action and see the trend of an ILO over semesters |
 | Curriculum Reviewer | Reviews | List pending proposals (optionally by program), record a decision |
+| Curriculum Reviewer | Accreditation | For your faculty's programs: list accreditation reviews, open a review, update its status, decision and submission date (a decision only when Completed; Completed is final), attach the program's approved mappings and view the accreditation pack |
 | Curriculum Reviewer | Outcomes review | For your faculty's programs: approve or reject pending ILO-to-PLO mappings, curriculum map (matrix or table, with a coverage summary), uncovered PLOs, PLO attainment per semester |
-| Dean | Approvals | Decide on pending proposals, approve curriculum versions |
-| University Management | University | Decide on escalated proposals |
+| Dean | Approvals | Decide on pending proposals, approve curriculum versions, "Faculty dashboard" of your faculty per semester |
+| University Management | University | Decide on escalated proposals, broadcast an announcement to every member of a role, "University dashboard" per semester, "Tool adoption" |
 
 ## Architecture
 

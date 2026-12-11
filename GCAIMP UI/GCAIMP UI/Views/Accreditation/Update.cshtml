@@ -1,0 +1,45 @@
+@model GCAIMP_UI.ViewModels.UpdateReviewVm
+@using GCAIMP_UI.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Update accreditation review";
+    var r = (ReviewRow)ViewBag.Review;
+    string today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<a asp-action="Details" asp-route-id="@r.ReviewId" class="back-link">← Back to review #@r.ReviewId</a>
+<div class="card" style="max-width: 760px">
+    <div class="card-header">Review #@r.ReviewId · @r.Program · @r.AccreditingBody</div>
+    <div class="card-body">
+        <ul class="small text-muted">
+            <li>A decision can be recorded only when the status is <b>Completed</b>, and a completed review needs one.</li>
+            <li>Under Review, Submitted and Completed need a submission date (today or earlier). An Open review has none.</li>
+            <li>A Completed review is final: it cannot be changed afterwards.</li>
+        </ul>
+        <form asp-action="Update" method="post" novalidate>
+            <input type="hidden" asp-for="ReviewId" />
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" asp-items="@(new SelectList(C5Lists.Statuses))" class="form-select">
+                        <option value="">Choose</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Decision" class="form-label"></label>
+                    <select asp-for="Decision" asp-items="@(new SelectList(C5Lists.Decisions))" class="form-select">
+                        <option value="">(none)</option>
+                    </select>
+                    <span asp-validation-for="Decision" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SubmissionDate" class="form-label"></label>
+                    <input asp-for="SubmissionDate" class="form-control" type="date" max="@today" />
+                    <span asp-validation-for="SubmissionDate" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a asp-action="Details" asp-route-id="@r.ReviewId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

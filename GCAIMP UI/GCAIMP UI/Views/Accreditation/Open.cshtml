@@ -1,0 +1,51 @@
+@model GCAIMP_UI.ViewModels.OpenReviewVm
+@using GCAIMP_UI.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Open an accreditation review";
+    string tomorrow = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+<a asp-action="Index" class="back-link">← Back to Accreditation reviews</a>
+<div class="card" style="max-width: 760px">
+    <div class="card-header">New accreditation review</div>
+    <div class="card-body">
+        <p class="text-muted small">All fields are required. The review starts with status Open. The next review must be due after today.</p>
+        <form asp-action="Open" method="post" novalidate>
+            <div class="row g-3 mb-3">
+                <div class="col-md-7">
+                    <label asp-for="ProgramId" class="form-label">Program (your faculty)</label>
+                    <select asp-for="ProgramId" asp-items="(SelectList)ViewBag.Programs" class="form-select">
+                        <option value="">Choose a program</option>
+                    </select>
+                    <span asp-validation-for="ProgramId" class="text-danger"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="AccreditingBody" class="form-label"></label>
+                    <input asp-for="AccreditingBody" class="form-control" maxlength="150" placeholder="e.g. ABET" />
+                    <span asp-validation-for="AccreditingBody" class="text-danger"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="ReviewType" class="form-label"></label>
+                    <select asp-for="ReviewType" asp-items="@(new SelectList(C5Lists.ReviewTypes))" class="form-select">
+                        <option value="">Choose a type</option>
+                    </select>
+                    <span asp-validation-for="ReviewType" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ReviewCycle" class="form-label"></label>
+                    <select asp-for="ReviewCycle" asp-items="@(new SelectList(C5Lists.Cycles))" class="form-select">
+                        <option value="">Choose</option>
+                    </select>
+                    <span asp-validation-for="ReviewCycle" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NextReviewDue" class="form-label"></label>
+                    <input asp-for="NextReviewDue" class="form-control" type="date" min="@tomorrow" />
+                    <span asp-validation-for="NextReviewDue" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Open review</button>
+            <a asp-action="Index" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,143 @@
+@model GCAIMP_UI.ViewModels.UniversityDashboardVm?
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "University dashboard";
+    var en = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+}
+@if (Model is null)
+{
+    <section class="panel"><p class="empty">No semester exists yet, so there is no dashboard to show.</p></section>
+}
+else
+{
+    var rows = Model.Rows;
+    int Sum(Func<UniversityRow, int> f) => rows.Sum(f);
+    int approvedLike = Sum(r => r.Approved) + Sum(r => r.InProgress) + Sum(r => r.Completed);
+    int decided = approvedLike + Sum(r => r.Rejected);
+    decimal totalRate = decided == 0 ? 0 : Math.Round(100m * approvedLike / decided, 2);
+
+    <p class="text-muted">Innovation initiatives of every faculty in the chosen semester, by status.</p>
+    <partial name="_SemesterPicker" />
+
+    <section class="tiles" aria-label="University figures">
+        <div class="tile">
+            <div class="tile-label">Initiatives in @Model.Semester</div>
+            <div class="tile-value">@rows.Sum(r => r.Total)</div>
+            <div class="tile-note">Across @rows.Count faculties</div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">In progress</div>
+            <div class="tile-value">@Sum(r => r.InProgress)</div>
+            <div class="tile-note">@Sum(r => r.Completed) completed</div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">Waiting</div>
+            <div class="tile-value @(Sum(r => r.PendingApproval) + Sum(r => r.Escalated) > 0 ? "warn" : "")">@(Sum(r => r.PendingApproval) + Sum(r => r.Escalated))</div>
+            <div class="tile-note">@Sum(r => r.PendingApproval) pending approval · @Sum(r => r.Escalated) escalated</div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">Approval rate</div>
+            <div class="tile-value">@(decided == 0 ? "—" : totalRate.ToString("0.#") + "%")</div>
+            <div class="tile-note">@(decided == 0 ? "No decided initiative yet" : $"Of {decided} decided initiatives")</div>
+        </div>
+    </section>
+
+    <section class="panel mb-4" aria-labelledby="fac-h">
+        <h2 id="fac-h" class="section-title mb-3">By faculty · @Model.Semester</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Faculty</th><th class="text-end">Draft</th><th class="text-end">Pending</th><th class="text-end">Approved</th><th class="text-end">Rejected</th><th class="text-end">Returned</th><th class="text-end">Escalated</th><th class="text-end">In progress</th><th class="text-end">Completed</th><th style="min-width: 170px">Approval rate</th><th class="text-end">Avg. feedback</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in rows)
+                    {
+                        <tr>
+                            <td>@r.Faculty</td>
+                            <td class="text-end num">@r.Draft</td>
+                            <td class="text-end num">@r.PendingApproval</td>
+                            <td class="text-end num">@r.Approved</td>
+                            <td class="text-end num">@r.Rejected</td>
+                            <td class="text-end num">@r.ReturnedForRevision</td>
+                            <td class="text-end num">@r.Escalated</td>
+                            <td class="text-end num">@r.InProgress</td>
+                            <td class="text-end num">@r.Completed</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="meter" role="img" aria-label="@r.ApprovalRate.ToString("0.#")%"><span style="width: @(Math.Clamp(r.ApprovalRate, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+                                    <b>@r.ApprovalRate.ToString("0.#")%</b>
+                                </div>
+                            </td>
+                            <td class="text-end">@(r.AverageRating is decimal a ? a.ToString("0.00") + " / 5" : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="fw-semibold">
+                        <td>All faculties</td>
+                        <td class="text-end num">@Sum(r => r.Draft)</td>
+                        <td class="text-end num">@Sum(r => r.PendingApproval)</td>
+                        <td class="text-end num">@Sum(r => r.Approved)</td>
+                        <td class="text-end num">@Sum(r => r.Rejected)</td>
+                        <td class="text-end num">@Sum(r => r.ReturnedForRevision)</td>
+                        <td class="text-end num">@Sum(r => r.Escalated)</td>
+                        <td class="text-end num">@Sum(r => r.InProgress)</td>
+                        <td class="text-end num">@Sum(r => r.Completed)</td>
+                        <td>@(decided == 0 ? "—" : totalRate.ToString("0.#") + "%")</td>
+                        <td class="text-end">—</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="small text-muted mb-0">Approval rate = approved, in progress and completed initiatives, out of those plus rejected ones. Average feedback = students' average rating of the faculty's initiatives in this semester.</p>
+    </section>
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <section class="panel h-100" aria-labelledby="acc-h">
+                <h2 id="acc-h" class="section-title mb-3">Accreditation overview <span class="small text-muted fw-normal">(latest review per program, all semesters)</span></h2>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Program</th><th>Faculty</th><th>Latest status</th><th>Decision</th><th>Next due</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.Accreditation.OrderBy(a => a["Faculty"] as string).ThenBy(a => a["Program"] as string))
+                            {
+                                var status = a["LatestReviewStatus"] as string;
+                                <tr>
+                                    <td>@a["Program"]</td>
+                                    <td>@a["Faculty"]</td>
+                                    <td>@if (status is null) { <span class="text-muted">No review</span> } else { <span class="pill @C5Lists.StatusPill(status)">@status</span> }</td>
+                                    <td>@(a["Decision"] as string ?? "—")</td>
+                                    <td>@(a["NextReviewDue"] is DateTime d ? d.ToString("d MMM yyyy", en) : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="panel h-100" aria-labelledby="type-h">
+                <h2 id="type-h" class="section-title mb-3">Initiatives by type <span class="small text-muted fw-normal">(all semesters)</span></h2>
+                @if (Model.StatsByType.Count == 0)
+                {
+                    <p class="empty">No typed initiatives yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead><tr><th>Type</th><th>Status</th><th class="text-end">Initiatives</th></tr></thead>
+                            <tbody>
+                                @foreach (var t in Model.StatsByType.OrderBy(t => t["InitiativeType"] as string).ThenBy(t => t["Status"] as string))
+                                {
+                                    <tr><td>@t["InitiativeType"]</td><td>@t["Status"]</td><td class="text-end num">@t["InitiativeCount"]</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}

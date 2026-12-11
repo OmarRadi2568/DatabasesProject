@@ -73,3 +73,18 @@ Starting data (Component 2)
 - Mappings 1-15: 9 is Rejected, 13 and 15 are Pending, the rest Approved. Assessments 1-14; unmet: 2, 4, 7, 10, 12, 14.
 - BSc Computer Science attainment: PLO1 66.67% / 100% / 0% and PLO2 0% / 50% / 100% in Winter 2025/2026, Spring 2025/2026, Winter 2026/2027.
   Uncovered PLOs: BSc Computer Science PLO4 and PLO5.
+
+Component 5 - who to use for what
+- My notifications (every member, sidebar under Home): Instructor 4 has decision notifications (proposals 1 and 6, initiative 3).
+  Use All / Unread, Mark as read on one, and Mark all as read. System Admin 18 has none (empty page).
+- Decision notifications: decide as Reviewer 13 (proposal 3), Dean 1 (proposal 6) or Management 11/12/16 (escalated initiative 8),
+  then log in as the proposer / submitter (14, 4 or 5) and open My notifications. Dean decisions on initiatives
+  (DecideOnInitiative, EscalateToUniversity) notify too, but their pages belong to Component 4.
+- Broadcast announcement (sidebar "University"): University Management 11, 12 or 16. Pick a role, urgency, category and message;
+  every member of that role gets it (for example Teaching Assistants 8, 9, 10, 17).
+- Accreditation reviews (sidebar "Accreditation"): Curriculum Reviewer 13 or 14 (Informatics: reviews 1, 2 of BSc Computer Science
+  and 5 of MSc Artificial Intelligence); Reviewer 16 sees Engineering (review 3). Business Informatics (review 4) has no seeded reviewer.
+  Review 1 is Completed (final). A decision is allowed only with status Completed; Under Review / Submitted / Completed need a
+  submission date that is not in the future.
+- Faculty dashboard (sidebar "Approvals"): Deans 1, 2, 3; Dean 15 heads Applied Arts (all zeros).
+- University dashboard and Tool adoption (sidebar "University"): University Management 11, 12 or 16.

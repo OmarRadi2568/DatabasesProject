@@ -1,0 +1,53 @@
+@model List<GCAIMP_UI.ViewModels.ReviewRow>
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Accreditation reviews";
+    var en = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <p class="text-muted mb-0">Accreditation reviews of your faculty's programs. Open ones first, by due date.</p>
+    @if ((bool)ViewBag.HasPrograms)
+    {
+        <a asp-action="Open" class="btn btn-primary ms-auto">Open a review</a>
+    }
+</div>
+<section class="panel" aria-label="Accreditation reviews">
+    @if (!(bool)ViewBag.HasPrograms)
+    {
+        <p class="empty">Your faculty has no programs yet, so there are no accreditation reviews to show.</p>
+    }
+    else if (Model.Count == 0)
+    {
+        <p class="empty">No accreditation review exists for your faculty's programs yet. Use Open a review to start one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Program</th><th>Accrediting body</th><th>Type · cycle</th><th>Status</th><th>Decision</th><th>Submitted</th><th>Next due</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="num">@r.ReviewId</td>
+                            <td>@r.Program</td>
+                            <td>@r.AccreditingBody</td>
+                            <td>@(r.ReviewType ?? "—")<div class="small text-muted">@(r.ReviewCycle ?? "")</div></td>
+                            <td><span class="pill @C5Lists.StatusPill(r.Status)">@r.Status</span></td>
+                            <td>@(r.Decision ?? "—")</td>
+                            <td>@(r.SubmissionDate?.ToString("d MMM yyyy", en) ?? "—")</td>
+                            <td>@(r.NextReviewDue?.ToString("d MMM yyyy", en) ?? "—")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@r.ReviewId" class="btn btn-sm btn-outline-secondary">Details</a>
+                                @if (r.Status != "Completed")
+                                {
+                                    <a asp-action="Update" asp-route-id="@r.ReviewId" class="btn btn-sm btn-primary">Update</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

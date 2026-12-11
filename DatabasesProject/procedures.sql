@@ -3418,6 +3418,8 @@ BEGIN
         RETURN;
     END
 
+    DECLARE @NotifyResult VARCHAR(1000);
+
     BEGIN TRAN;
 
     INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, InitiativeID)
@@ -3426,6 +3428,17 @@ BEGIN
     UPDATE Innovation_Initiative
     SET InitiativeStatus = @Decision
     WHERE InitiativeID = @InitiativeID;
+
+    -- Milestone 3 (Component 5): notify the submitter in the same transaction.
+    EXEC NotifyApprovalDecision @MemberID = @SubmitterID, @ItemType = 'Initiative', @ItemID = @InitiativeID,
+         @Decision = @Decision, @Silent = 1, @ResultMessage = @NotifyResult OUTPUT;
+
+    IF @NotifyResult IS NULL OR @NotifyResult NOT LIKE '%successfully%'
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SELECT 'The decision was not saved because the submitter could not be notified. Nothing was changed. Try again; if it keeps failing, contact the site administrator.' AS ConfirmationMessage;
+        RETURN;
+    END
 
     COMMIT;
 
@@ -3452,8 +3465,10 @@ BEGIN
 
     DECLARE @InitFaculty INT;
     DECLARE @Status VARCHAR(50);
+    DECLARE @SubmitterID INT;
+    DECLARE @NotifyResult VARCHAR(1000);
 
-    SELECT @InitFaculty = FacultyID, @Status = InitiativeStatus
+    SELECT @InitFaculty = FacultyID, @Status = InitiativeStatus, @SubmitterID = SubmitterID
     FROM Innovation_Initiative
     WHERE InitiativeID = @InitiativeID;
 
@@ -3489,6 +3504,17 @@ BEGIN
     UPDATE Innovation_Initiative
     SET InitiativeStatus = 'Escalated'
     WHERE InitiativeID = @InitiativeID;
+
+    -- Milestone 3 (Component 5): notify the submitter in the same transaction.
+    EXEC NotifyApprovalDecision @MemberID = @SubmitterID, @ItemType = 'Initiative', @ItemID = @InitiativeID,
+         @Decision = 'Escalated', @Silent = 1, @ResultMessage = @NotifyResult OUTPUT;
+
+    IF @NotifyResult IS NULL OR @NotifyResult NOT LIKE '%successfully%'
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        SELECT 'The initiative was not escalated because the submitter could not be notified. Nothing was changed. Try again; if it keeps failing, contact the site administrator.' AS ConfirmationMessage;
+        RETURN;
+    END
 
     COMMIT;
 
@@ -4593,7 +4619,7 @@ BEGIN
 
     COMMIT;
 
-    SELECT 'Notification sent to ' + CAST(@RecipientCount AS VARCHAR(10)) + ' member(s).' AS ConfirmationMessage,
+    SELECT 'Notification sent successfully to ' + CAST(@RecipientCount AS VARCHAR(10)) + ' member(s).' AS ConfirmationMessage,
         @NewNotificationID AS NewNotificationID;
     END TRY
 
@@ -4743,7 +4769,7 @@ BEGIN
     WHERE NotificationID = @NotificationID
       AND MemberID = @MemberID;
 
-    SELECT 'Notification marked as read.' AS ConfirmationMessage;
+    SELECT 'Notification marked as read successfully.' AS ConfirmationMessage;
     END TRY
 
     BEGIN CATCH
@@ -5066,7 +5092,8 @@ BEGIN
     IF @Silent = 0
     BEGIN
         COMMIT;
-        SELECT @Message AS ConfirmationMessage,
+        -- Milestone 3: the success message says "successfully", like every other procedure.
+        SELECT 'Notification sent successfully: ' + @Message AS ConfirmationMessage,
             @NewNotificationID AS NewNotificationID;
     END
     ELSE
