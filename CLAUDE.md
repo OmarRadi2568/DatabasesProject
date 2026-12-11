@@ -8,12 +8,12 @@ GCAIMP (GIU Curriculum and Academic Innovation Management Platform), a universit
 - **Milestone 2:** the SQL Server database, in `DatabasesProject/`.
 - **Milestone 3:** an ASP.NET Core MVC site on top of it, in `GCAIMP UI/GCAIMP UI/`.
 
-The assignment PDFs (Milestone 2 and Milestone 3) are not in the repository. `plan.md` holds the Component 1 plan (Academic Structure & Course Offerings, decisions D1-D18) and, after it, the Component 2 plan (Learning Outcomes & Assessment, decisions C2-1 to C2-18), with their progress in tick boxes. Keep it updated when finishing work.
+The assignment PDFs (Milestone 2 and Milestone 3) are not in the repository. `plan.md` holds the Component 1 plan (Academic Structure & Course Offerings, decisions D1-D18) then the Component 2 plan (Learning Outcomes & Assessment, decisions C2-1 to C2-18) and the Component 5 plan (Notifications, Accreditation & Dashboards, decisions C5-1 to C5-14), with their progress in tick boxes. Keep it updated when finishing work.
 
 Layout:
 - `DatabasesProject/`: `tables.sql`, `procedures.sql` (procedures and table-valued functions), `Insertions.sql` (seed data), `executions.sql` (sample calls). No `USE` statements: they run against whichever database you pass.
 - `GCAIMP UI/GCAIMP UI/`: the web app (.NET 11, `RootNamespace` `GCAIMP_UI`). The solution file is `GCAIMP UI/GCAIMP UI.slnx`.
-- `tests/test-cases/`: manual black-box test cases, one file per component: `general-component.md`, `component-1.md`, `component-2.md`, `component-3.md`. There is no automated test project.
+- `tests/test-cases/`: manual black-box test cases, one file per component: `general-component.md`, `component-1.md`, `component-2.md`, `component-3.md`, `component-5.md`. There is no automated test project.
 
 ## Hooks and protected folders (`claude/.claude/`)
 
@@ -72,7 +72,7 @@ Component 1 rules use today's date: offerings and TA assignments are refused for
 - **Sessions:** cookie auth (`GCAIMP.Auth`) with a server-side `MemoryTicketStore`. The cookie holds only a key, so logout really ends the session, and restarting the app logs everyone out.
 - **Sign-in:** always through `AuthSession.SignInAsync` / `RefreshAsync`, which add the role claims and a `pwstamp` claim (a fingerprint of the password hash).
 - **Every request:** `OnValidatePrincipal` re-reads the member. It signs them out with a TempData message if the account is no longer Active or `pwstamp` no longer matches. After changing your own password, call `RefreshAsync` with the new hash, or you sign yourself out.
-- **Roles:** come from `LoginUser`, plus `SystemAdmin` when `IsSystemAdmin` is set. `MembersController` and `AcademicController` (Component 1: programs, courses, offerings, TA assignment) are `[Authorize(Roles = "SystemAdmin")]`. `TeachingController` has `MyOfferings` (Instructor) and `SupportedOfferings` (TeachingAssistant). Component 2: `OutcomesController` (Instructor; ILOs, mappings, assessments, corrective actions; split into `OutcomesController.cs` and `OutcomesController.Assessments.cs`) and `OutcomeReviewController` (CurriculumReviewer; own-faculty programs only). Their ownership and business rules are checked in C# before the procedure runs (`Services/OutcomeQueries`).
+- **Roles:** come from `LoginUser`, plus `SystemAdmin` when `IsSystemAdmin` is set. `MembersController` and `AcademicController` (Component 1: programs, courses, offerings, TA assignment) are `[Authorize(Roles = "SystemAdmin")]`. `TeachingController` has `MyOfferings` (Instructor) and `SupportedOfferings` (TeachingAssistant). Component 2: `OutcomesController` (Instructor; ILOs, mappings, assessments, corrective actions; split into `OutcomesController.cs` and `OutcomesController.Assessments.cs`) and `OutcomeReviewController` (CurriculumReviewer; own-faculty programs only). Their ownership and business rules are checked in C# before the procedure runs (`Services/OutcomeQueries`). Component 5: `NotificationsController` (every member: `Index`, `MarkRead`, `MarkAllRead`; `Broadcast` is Management only), `AccreditationController` (CurriculumReviewer; own-faculty programs only) and `DashboardsController` (`Faculty` for Dean, `University` and `Tools` for Management). Decision notifications are created inside the decision procedures (`NotifyApprovalDecision @Silent = 1`), not by the site.
 - **Forced change:** an inline middleware sends anyone with `MustChangePassword=1` to `/Account/ChangePassword`.
 - **Throttling:** `AttemptThrottle` (`IMemoryCache`) limits failed logins per e-mail (10 per 15 minutes) and wrong setup codes per IP (30 per 15 minutes).
 - **Security headers** are added in middleware.

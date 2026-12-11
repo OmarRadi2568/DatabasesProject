@@ -1,0 +1,71 @@
+@model GCAIMP_UI.ViewModels.ReviewDetailsVm
+@using GCAIMP_UI.ViewModels
+@{
+    var r = Model.Review;
+    ViewData["Title"] = $"Accreditation review #{r.ReviewId}";
+    var en = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+    bool final = r.Status == "Completed";
+}
+<a asp-action="Index" class="back-link">← Back to Accreditation reviews</a>
+
+<section class="tiles" aria-label="Review summary">
+    <div class="tile">
+        <div class="tile-label">Program</div>
+        <div class="tile-value" style="font-size: 1.25rem">@r.Program</div>
+        <div class="tile-note">@r.AccreditingBody · @(r.ReviewType ?? "—") · @(r.ReviewCycle ?? "—")</div>
+    </div>
+    <div class="tile">
+        <div class="tile-label">Status</div>
+        <div class="tile-value" style="font-size: 1.25rem"><span class="pill @C5Lists.StatusPill(r.Status)">@r.Status</span></div>
+        <div class="tile-note">Decision: @(r.Decision ?? "none yet")@(final ? " · final" : "")</div>
+    </div>
+    <div class="tile">
+        <div class="tile-label">Dates</div>
+        <div class="tile-value" style="font-size: 1.25rem">@(r.NextReviewDue?.ToString("d MMM yyyy", en) ?? "—")</div>
+        <div class="tile-note">Next review due · submitted @(r.SubmissionDate?.ToString("d MMM yyyy", en) ?? "not yet")</div>
+    </div>
+</section>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @if (!final)
+    {
+        <a asp-action="Update" asp-route-id="@r.ReviewId" class="btn btn-primary">Update status and decision</a>
+        <form asp-action="AttachMappings" method="post">
+            <input type="hidden" name="id" value="@r.ReviewId" />
+            <button type="submit" class="btn btn-outline-secondary">Attach approved mappings (@Model.NewApprovedMappings new)</button>
+        </form>
+    }
+    else
+    {
+        <p class="text-muted mb-0">This review is Completed and final: it cannot be updated, and no mappings can be attached.</p>
+    }
+</div>
+
+<section class="panel" aria-labelledby="pack-h">
+    <h2 id="pack-h" class="section-title mb-3">Accreditation pack</h2>
+    @if (Model.Pack.Count == 0)
+    {
+        <p class="empty">Nothing is attached to this review yet.@(final ? "" : " Use Attach approved mappings to add the program's approved ILO-to-PLO mappings.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Item</th><th>#</th><th>Title</th><th>Detail</th><th class="text-end">Target</th><th class="text-end">Attained</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Pack.OrderBy(p => p["ItemType"] as string).ThenBy(p => Convert.ToInt32(p["ItemID"])))
+                    {
+                        <tr>
+                            <td><span class="pill pill-info">@p["ItemType"]</span></td>
+                            <td class="num">@p["ItemID"]</td>
+                            <td>@p["Title"]</td>
+                            <td>@p["Detail"]</td>
+                            <td class="text-end">@(p["TargetThreshold"] is null ? "—" : Convert.ToDecimal(p["TargetThreshold"]).ToString("0.##"))</td>
+                            <td class="text-end">@(p["AttainedValue"] is null ? "—" : Convert.ToDecimal(p["AttainedValue"]).ToString("0.##"))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

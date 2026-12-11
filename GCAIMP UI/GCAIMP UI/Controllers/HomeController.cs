@@ -84,12 +84,30 @@ namespace GCAIMP_UI.Controllers
                 int waiting = (await _proc.SelectAsync("ViewFacultyPendingApprovals", new { DeanID = me })).Rows.Count;
                 cards.Add(new RoleCard("Awaiting my decision", Plural(waiting, "item of your faculty waits", "items of your faculty wait") + " for your decision.", waiting, "Approvals", "Pending", "inbox"));
                 cards.Add(new RoleCard("Curriculum versions", "Approve a draft version to make it active.", -1, "Approvals", "Versions", "layers"));
+                // Component 5: the faculty dashboard.
+                cards.Add(new RoleCard("Faculty dashboard", "Initiatives, approvals, overdue milestones and assessment results of your faculty by semester.", -1, "Dashboards", "Faculty", "chart"));
             }
             if (User.IsInRole("Management"))
             {
                 int escalated = (await _proc.SelectAsync("ViewEscalatedItems")).Rows.Count;
                 cards.Add(new RoleCard("Escalated items", Plural(escalated, "item waits", "items wait") + " for a university decision.", escalated, "University", "Escalated", "flag"));
+                // Component 5: announcements, the university dashboard and tool adoption.
+                cards.Add(new RoleCard("Broadcast announcement", "Send an announcement to every member of a role.", -1, "Notifications", "Broadcast", "megaphone"));
+                cards.Add(new RoleCard("University dashboard", "Initiatives of every faculty by status, for a semester.", -1, "Dashboards", "University", "chart"));
+                cards.Add(new RoleCard("Tool adoption", "How many initiatives, faculties and trained members use each tool.", -1, "Dashboards", "Tools", "tool"));
             }
+            if (User.IsInRole("CurriculumReviewer"))
+            {
+                // Component 5: accreditation reviews of the reviewer's faculty that are not completed yet.
+                int faculty = await _queries.FacultyOfAsync(me);
+                int open = await _db.AccreditationReviews.CountAsync(r => r.Program.FacultyId == faculty && r.ReviewStatus != "Completed");
+                cards.Add(new RoleCard("Accreditation reviews", Plural(open, "review of your faculty is", "reviews of your faculty are") + " not completed yet.", open, "Accreditation", "Index", "award"));
+            }
+
+            // Component 5: every member's notifications.
+            var unreadValue = (await _proc.ScalarAsync("GetUnreadNotificationCount", new { MemberID = me })).First?["Value"];
+            int unread = unreadValue is null ? 0 : Convert.ToInt32(unreadValue);
+            cards.Add(new RoleCard("Notifications", unread == 0 ? "You have no unread notifications." : Plural(unread, "notification is", "notifications are") + " unread.", unread, "Notifications", "Index", "bell"));
             return cards;
         }
 

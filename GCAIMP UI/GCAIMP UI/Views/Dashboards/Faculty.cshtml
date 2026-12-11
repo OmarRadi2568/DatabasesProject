@@ -1,0 +1,45 @@
+@model GCAIMP_UI.ViewModels.FacultyDashboardVm?
+@{
+    ViewData["Title"] = "Faculty dashboard";
+}
+@if (Model is null)
+{
+    @if (ViewData["Error"] is null)
+    {
+        <section class="panel"><p class="empty">No semester exists yet, so there is no dashboard to show.</p></section>
+    }
+}
+else
+{
+    <p class="text-muted">@Model.Faculty · how your faculty is doing in the chosen semester.</p>
+    <partial name="_SemesterPicker" />
+
+    <h2 class="section-title mb-3">@Model.Faculty · @Model.Semester</h2>
+    <section class="tiles" aria-label="Faculty figures">
+        <div class="tile">
+            <div class="tile-label">Active initiatives</div>
+            <div class="tile-value">@Model.ActiveInitiatives</div>
+            <div class="tile-note">In progress in @Model.Semester</div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">Pending approvals</div>
+            <div class="tile-value @(Model.PendingApprovals > 0 ? "warn" : "")">@Model.PendingApprovals</div>
+            <div class="tile-note">Waiting for your decision now · <a asp-controller="Approvals" asp-action="Pending">open</a></div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">Overdue milestones</div>
+            <div class="tile-value @(Model.OverdueMilestones > 0 ? "warn" : "")">@Model.OverdueMilestones</div>
+            <div class="tile-note">Of initiatives in @Model.Semester</div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">Assessments that met their target</div>
+            <div class="tile-value">@(Model.PercentMet is decimal p ? p.ToString("0.#") + "%" : "—")</div>
+            <div class="tile-note">@(Model.PercentMet is null ? "No assessments recorded in this semester" : "Of ILO assessments in your programs")</div>
+        </div>
+        <div class="tile">
+            <div class="tile-label">Average approval time</div>
+            <div class="tile-value">@(Model.TurnaroundDays is int d ? (d == 1 ? "1 day" : $"{d} days") : "—")</div>
+            <div class="tile-note">@(Model.TurnaroundDays is null ? "No final decision yet" : "From submission to final decision, all semesters")</div>
+        </div>
+    </section>
+}

@@ -61,6 +61,7 @@
             {
                 <ul class="nav-group">
                     <li><a class="nav-item-link @Active("Home/Index")" aria-current="@Aria("Home/Index")" asp-controller="Home" asp-action="Index">@Icons.Get("home") Home</a></li>
+                    <li><a class="nav-item-link @Active("Notifications/Index")" aria-current="@Aria("Notifications/Index")" asp-controller="Notifications" asp-action="Index">@Icons.Get("bell") My notifications</a></li>
                     <li><a class="nav-item-link @Active("Account/Profile")" aria-current="@Aria("Account/Profile")" asp-controller="Account" asp-action="Profile">@Icons.Get("user") My profile</a></li>
                     <li><a class="nav-item-link @Active("Account/ChangePassword")" aria-current="@Aria("Account/ChangePassword")" asp-controller="Account" asp-action="ChangePassword">@Icons.Get("lock") Change password</a></li>
                 </ul>
@@ -119,6 +120,13 @@
                             <li><a class="nav-item-link @Active("OutcomeReview/Attainment")" aria-current="@Aria("OutcomeReview/Attainment")" asp-controller="OutcomeReview" asp-action="Attainment">@Icons.Get("chart") PLO attainment</a></li>
                         </ul>
                     </div>
+                    <div>
+                        <div class="nav-heading">Accreditation</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Accreditation/Index", "Accreditation/Details", "Accreditation/Update")" aria-current="@Aria("Accreditation/Index")" asp-controller="Accreditation" asp-action="Index">@Icons.Get("award") Accreditation reviews</a></li>
+                            <li><a class="nav-item-link @Active("Accreditation/Open")" aria-current="@Aria("Accreditation/Open")" asp-controller="Accreditation" asp-action="Open">@Icons.Get("file-plus") Open a review</a></li>
+                        </ul>
+                    </div>
                 }
                 @if (User.IsInRole("Dean"))
                 {
@@ -127,6 +135,7 @@
                         <ul class="nav-group">
                             <li><a class="nav-item-link @Active("Approvals/Pending", "Approvals/Decide")" aria-current="@Aria("Approvals/Pending")" asp-controller="Approvals" asp-action="Pending">@Icons.Get("inbox") Awaiting my decision</a></li>
                             <li><a class="nav-item-link @Active("Approvals/Versions")" aria-current="@Aria("Approvals/Versions")" asp-controller="Approvals" asp-action="Versions">@Icons.Get("layers") Curriculum versions</a></li>
+                            <li><a class="nav-item-link @Active("Dashboards/Faculty")" aria-current="@Aria("Dashboards/Faculty")" asp-controller="Dashboards" asp-action="Faculty">@Icons.Get("chart") Faculty dashboard</a></li>
                         </ul>
                     </div>
                 }
@@ -136,6 +145,9 @@
                         <div class="nav-heading">University</div>
                         <ul class="nav-group">
                             <li><a class="nav-item-link @Active("University/Escalated", "University/Decide")" aria-current="@Aria("University/Escalated")" asp-controller="University" asp-action="Escalated">@Icons.Get("flag") Escalated items</a></li>
+                            <li><a class="nav-item-link @Active("Notifications/Broadcast")" aria-current="@Aria("Notifications/Broadcast")" asp-controller="Notifications" asp-action="Broadcast">@Icons.Get("megaphone") Broadcast announcement</a></li>
+                            <li><a class="nav-item-link @Active("Dashboards/University")" aria-current="@Aria("Dashboards/University")" asp-controller="Dashboards" asp-action="University">@Icons.Get("chart") University dashboard</a></li>
+                            <li><a class="nav-item-link @Active("Dashboards/Tools")" aria-current="@Aria("Dashboards/Tools")" asp-controller="Dashboards" asp-action="Tools">@Icons.Get("tool") Tool adoption</a></li>
                         </ul>
                     </div>
                 }

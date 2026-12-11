@@ -1,0 +1,22 @@
+@* Semester picker of the Component 5 dashboards. ViewBag.Semesters (all semesters) and ViewBag.Semester (the chosen one). *@
+@{
+    var semesters = (List<GCAIMP_UI.ViewModels.SemesterOption>)ViewBag.Semesters;
+    var semester = ViewBag.Semester as GCAIMP_UI.Models.Semester;
+    string action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<section class="panel mb-4" style="max-width: 640px" aria-label="Choose a semester">
+    <form asp-action="@action" method="get" class="row g-2 align-items-end">
+        <div class="col-sm-8">
+            <label for="semesterId" class="form-label">Semester</label>
+            <select id="semesterId" name="semesterId" class="form-select" data-refresh>
+                @foreach (var s in semesters)
+                {
+                    <option value="@s.Id" selected="@(semester?.SemesterId == s.Id)">@s.Label</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4">
+            <button type="submit" class="btn btn-primary" data-refresh-button>Show dashboard</button>
+        </div>
+    </form>
+</section>

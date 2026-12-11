@@ -1,0 +1,64 @@
+@model GCAIMP_UI.ViewModels.NotificationsVm
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "My notifications";
+    var en = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+    string show = Model.UnreadOnly ? "unread" : "all";
+}
+<p class="text-muted">Decisions on your proposals and initiatives, announcements and reminders. Newest first.</p>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <nav class="segmented" style="min-width: 300px" aria-label="Which notifications">
+        <form asp-action="Index" method="get">
+            <button type="submit" aria-pressed="@(!Model.UnreadOnly ? "true" : "false")">All (@Model.AllCount)</button>
+        </form>
+        <form asp-action="Index" method="get">
+            <input type="hidden" name="show" value="unread" />
+            <button type="submit" aria-pressed="@(Model.UnreadOnly ? "true" : "false")">Unread (@Model.UnreadCount)</button>
+        </form>
+    </nav>
+    @if (Model.UnreadCount > 0)
+    {
+        <form asp-action="MarkAllRead" method="post" class="ms-auto">
+            <input type="hidden" name="show" value="@show" />
+            <button type="submit" class="btn btn-outline-secondary">Mark all as read</button>
+        </form>
+    }
+</div>
+
+<section class="panel" aria-label="Notifications">
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="empty">@(Model.UnreadOnly ? "You have no unread notifications." : "You have no notifications yet. Decisions on your proposals and initiatives, and announcements for your role, will appear here.")</p>
+    }
+    else
+    {
+        <ul class="list-unstyled mb-0">
+            @foreach (var n in Model.Rows)
+            {
+                <li class="d-flex flex-wrap gap-3 align-items-start py-3 @(n == Model.Rows[^1] ? "" : "border-bottom")">
+                    <div class="flex-grow-1" style="min-width: 260px">
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                            @if (!n.Read) { <span class="pill pill-info">New</span> }
+                            <span class="pill @C5Lists.UrgencyPill(n.Urgency)">@(n.Urgency ?? "No urgency")</span>
+                            <span class="small text-muted">@(n.Category ?? "General") · @n.CreatedAt.ToString("d MMM yyyy, HH:mm", en)</span>
+                        </div>
+                        <div class="@(n.Read ? "text-muted" : "fw-semibold")">@n.Message</div>
+                    </div>
+                    @if (!n.Read)
+                    {
+                        <form asp-action="MarkRead" method="post">
+                            <input type="hidden" name="id" value="@n.Id" />
+                            <input type="hidden" name="show" value="@show" />
+                            <button type="submit" class="btn btn-sm btn-primary">Mark as read</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="small text-muted">Read</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

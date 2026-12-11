@@ -1,0 +1,45 @@
+@model GCAIMP_UI.ViewModels.BroadcastVm
+@using GCAIMP_UI.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Broadcast an announcement";
+}
+<div class="card" style="max-width: 760px">
+    <div class="card-header">New announcement</div>
+    <div class="card-body">
+        <p class="text-muted small">Every member who holds the chosen role receives it in My notifications. All fields are required.</p>
+        <form asp-action="Broadcast" method="post" novalidate>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="TargetRole" class="form-label"></label>
+                    <select asp-for="TargetRole" asp-items="@(new SelectList(C5Lists.TargetRoles.Select(r => new { r.Value, r.Text }), "Value", "Text"))" class="form-select">
+                        <option value="">Choose a role</option>
+                    </select>
+                    <span asp-validation-for="TargetRole" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Urgency" class="form-label"></label>
+                    <select asp-for="Urgency" asp-items="@(new SelectList(C5Lists.Urgencies))" class="form-select">
+                        <option value="">Choose</option>
+                    </select>
+                    <span asp-validation-for="Urgency" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Category" class="form-label"></label>
+                    <select asp-for="Category" asp-items="@(new SelectList(C5Lists.Categories))" class="form-select">
+                        <option value="">Choose</option>
+                    </select>
+                    <span asp-validation-for="Category" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Message" class="form-label"></label>
+                    <textarea asp-for="Message" class="form-control" rows="4" maxlength="1000" placeholder="e.g. Curriculum review week starts next Sunday."></textarea>
+                    <div class="form-text">At most 1000 characters.</div>
+                    <span asp-validation-for="Message" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Send announcement</button>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

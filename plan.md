@@ -169,3 +169,84 @@ Milestone procedures/functions used: `AddILO`, `UpdateILO`, `MapILOToPLO`, `Revi
 ### Phase 7: Verify and document
 - [x] Build, run on `GCAIMP_Clean`, and test every spec in the browser as Instructor 4 and Reviewer 13, positive and negative cases.
 - [x] Update the README (roles table), `GCAIMP test members.txt` (who to use for Component 2) and CLAUDE.md, and tick `plan.md`.
+
+# Component 5 plan: Notifications, Accreditation & Dashboards
+
+Spec source: `GCAIMP_Milestone_3_.pdf` (GCAIMP Milestone 3, deadline 12/12/2026). Work happens on the local branch `component-5`.
+
+Specs:
+- **N-a** Academic members receive a notification when a decision is made on their proposal or initiative.
+- **N-b** University Management members can broadcast an announcement to all members of a role.
+- **N-c** Academic members can view their notifications and mark a notification as read.
+- **A-a** Curriculum Reviewers can open an accreditation review for a program.
+- **A-b** Curriculum Reviewers can update the status and decision of an accreditation review.
+- **D-a** Deans can view the dashboard of their faculty for a semester.
+- **D-b** University Management members can view the university-wide dashboard for a semester.
+- **D-c** University Management members can view how widely each tool has been adopted.
+
+Milestone procedures/functions used: `NotifyApprovalDecision`, `BroadcastNotification`, `ViewMyNotifications`, `GetUnreadNotificationCount`, `MarkNotificationRead`, `CreateAccreditationReview`, `UpdateAccreditationStatus`, `AttachMappingsToReview`, `GenerateAccreditationPack`, `GetFacultyDashboard`, `GetApprovalTurnaround`, `GetUniversityDashboard`, `GetAccreditationOverview`, `GetInitiativeStatsByType`, `GetToolAdoptionReport`.
+
+## Notes found while reading
+
+- Proposal decisions already notify: Component 3 made `ReviewModificationProposal`, `DecideOnProposal` and `MakeUniversityDecision` call `NotifyApprovalDecision` (`@Silent = 1`) inside their transaction. `DecideOnInitiative` and `EscalateToUniversity` do not notify.
+- `BroadcastNotification` ("Notification sent to N member(s)."), `MarkNotificationRead` ("Notification marked as read.") and `NotifyApprovalDecision` (called directly, returns the message text) do not say "successfully", so `ProcResult.Succeeded` is false for them.
+- `BroadcastNotification` expects role names with spaces ("Teaching Assistant", "Curriculum Reviewer"); the site's role claims are `TeachingAssistant` and `CurriculumReviewer`.
+- `CreateAccreditationReview` and `UpdateAccreditationStatus` accept any text for type, cycle, status and decision, and take no reviewer ID. Seed values: statuses Open / Under Review / Submitted / Completed, decision Accredited or NULL.
+- No function lists every accreditation review (`GetAccreditationOverview` gives the latest per program), so the review list is a plain EF table read.
+- `ViewMyNotifications` has no ORDER BY; the page sorts newest first.
+
+## Decisions
+
+| # | Spec | Decision |
+|---|---|---|
+| C5-1 | N-a | `DecideOnInitiative` and `EscalateToUniversity` call `NotifyApprovalDecision @Silent = 1` inside their transaction, the same way Component 3 did for proposals; the decision is rolled back if notifying fails. The Component 4 teammate is told. |
+| C5-2 | all | Only the success messages of `BroadcastNotification`, `MarkNotificationRead` and `NotifyApprovalDecision` change, so they contain "successfully". No C# workaround. No new procedures or functions. |
+| C5-3 | N-b | Broadcast form (Management only): message required, up to 1000 characters; Urgency dropdown Low / Normal / High; Category dropdown Announcement / Training / Accreditation / Deadline / General; Target role dropdown of the 5 roles, sent with the names the procedure expects. |
+| C5-4 | N-c | Notifications page for every signed-in member: newest first, All / Unread tabs, Mark as read per notification, and Mark all as read (one `MarkNotificationRead` call per unread notification, reporting how many). Plain sidebar link (no badge) and a Home card "Notifications (N unread)". |
+| C5-5 | A-a/b | Reviewers see, open and update reviews only for programs of their own faculty (same rule as C2-17). |
+| C5-6 | A-a/b | Fixed dropdowns, checked in C#: Status Open / Under Review / Submitted / Completed; Decision (none) / Accredited / Accredited with Conditions / Not Accredited / Deferred; Review type Program Accreditation / Interim Review; Cycle Annual / 5 years / 6 years. |
+| C5-7 | A-b | A decision is allowed only with status Completed, and Completed requires one. Submitted, Under Review and Completed need a submission date that is not in the future. A Completed review is final. |
+| C5-8 | A-a | Accrediting body required (up to 150 characters). Next review due date must be after today. |
+| C5-9 | extras | A review's page has "Attach approved mappings" (`AttachMappingsToReview`) and a read-only accreditation pack (`GenerateAccreditationPack`). |
+| C5-10 | D-a | Dean dashboard for the Dean's own faculty (`Faculty.DeanID`): `GetFacultyDashboard` tiles plus average approval turnaround (`GetApprovalTurnaround`). |
+| C5-11 | D-b/c | University dashboard: `GetUniversityDashboard` per faculty with a totals row, plus `GetAccreditationOverview` and `GetInitiativeStatsByType`. Tool adoption (`GetToolAdoptionReport`) on its own page as a table with bars. |
+| C5-12 | D-a/b | The semester picker lists every semester and starts on the current one (as C2-18). |
+| C5-13 | all | Team patterns: `ProcedureRunner`, TempData Success/Error with the reason and the fix, sidebar groups by role, `[Authorize(Roles = ...)]` so wrong roles get Access denied, site.css theme and `Icons`. |
+| C5-14 | all | Test cases go in `tests/test-cases/component-5.md`, written by the `test-case-writer` agent before the pages. |
+
+## Steps
+
+### Phase 0: Setup
+- [x] Create the local branch `component-5` and add the agents to `.claude/agents/`.
+- [x] Build a fresh `GCAIMP_Clean` database to start from.
+
+### Phase 1: SQL fixes (`procedures.sql`, existing procedures only)
+- [x] `DecideOnInitiative` and `EscalateToUniversity` notify the submitter in the same transaction (C5-1).
+- [x] Success messages of `BroadcastNotification`, `MarkNotificationRead` and `NotifyApprovalDecision` contain "successfully" (C5-2).
+- [x] Rerun all four scripts in a fresh database with no errors. Check that `executions.sql` still works.
+
+### Phase 2: Test cases
+- [x] Write `tests/test-cases/component-5.md` from the spec and C5-1 to C5-14 (239 cases by the `test-case-writer` agent; assumptions A1-A20 in that file). Three assumptions differ from the site: A5 (a broadcast to a role with no members is refused with "No member holds this role", nothing sent), A6 (`BroadcastNotification` also reaches suspended or deactivated holders of the role), A8 (the site makes "Next review due" required, C5-8).
+
+### Phase 3: Notifications
+- [x] My notifications page with All / Unread, Mark as read and Mark all as read (N-c, C5-4).
+- [x] Broadcast form for Management (N-b, C5-3).
+- [x] Check that approve, reject, return and escalate decisions on proposals and initiatives reach the submitter (N-a, C5-1).
+
+### Phase 4: Accreditation (Curriculum Reviewer only)
+- [x] Review list of the reviewer's faculty programs and the Open review form (A-a, C5-5, C5-6, C5-8).
+- [x] Update status and decision form (A-b, C5-6, C5-7).
+- [x] Review details with Attach approved mappings and the accreditation pack (C5-9).
+
+### Phase 5: Dashboards
+- [x] Dean faculty dashboard with semester picker (D-a, C5-10, C5-12).
+- [x] University dashboard with semester picker (D-b, C5-11, C5-12).
+- [x] Tool adoption page (D-c, C5-11).
+
+### Phase 6: Navigation
+- [x] Sidebar groups in `_Layout.cshtml` and Home cards for every role (C5-4, C5-13).
+- [x] Check that wrong roles get Access denied and signed-out visitors are sent to Login.
+
+### Phase 7: Verify and document
+- [x] Build, run on `GCAIMP_Clean`, and test every spec as Dean, Management, Curriculum Reviewer and Instructor, positive and negative cases: 100 scripted HTTP checks through the real pages plus database checks, all passing on 2026-12-11 (not yet clicked through by hand in a browser).
+- [x] Update the README, `GCAIMP test members.txt` (who to use for Component 5) and CLAUDE.md, tick `plan.md`, and list the changed files for the user to commit and push.

@@ -31,6 +31,11 @@ public static class Icons
         ["alert"] = "<path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17h.01\"/>",
         ["grid"] = "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
         ["chart"] = "<path d=\"M4 20V4M4 20h16\"/><path d=\"M8 16v-5M12 16V8M16 16v-3\"/>",
+        // Component 5: notifications, broadcasts, accreditation and tool adoption.
+        ["bell"] = "<path d=\"M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>",
+        ["megaphone"] = "<path d=\"M3 10v4a1 1 0 0 0 1 1h3l8 4V5L7 9H4a1 1 0 0 0-1 1z\"/><path d=\"M18.5 9a4 4 0 0 1 0 6M8 15l1 5h3\"/>",
+        ["award"] = "<circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"M8.5 14 7 22l5-3 5 3-1.5-8\"/>",
+        ["tool"] = "<path d=\"M14.5 5.5a4 4 0 0 0 5 5L21 9l-1.5-1.5L17 10l-3-3 2.5-2.5L15 3l-1.5 1.5a4 4 0 0 0 1 1z\"/><path d=\"M14 10 4 20l-1-1 10-10\"/>",
         ["users"] = "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2\"/>",
     };
 
