@@ -1,0 +1,50 @@
+@model GCAIMP_UI.ViewModels.InitiativeDecisionVm
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Decide on an initiative";
+    var ini = (InitiativePageVm)ViewBag.Page;
+    bool decidable = ini.Status == "Pending Approval" && !ini.IsOwner;
+}
+<a asp-action="Index" class="back-link">← Back to Faculty initiatives</a>
+<partial name="_InitiativeDetails" model="ini" />
+@if (decidable)
+{
+    <section class="card" style="max-width: 760px" aria-labelledby="dec-h">
+        <div class="card-header" id="dec-h">Your decision on initiative #@ini.InitiativeId</div>
+        <div class="card-body">
+            <p class="text-muted small">Approve, reject or return it to @ini.Submitter, or escalate it to University Management. The submitter is notified of your decision.</p>
+            <form asp-action="Decide" method="post" novalidate data-decision
+                  data-confirm="Record this decision? It cannot be changed afterwards.">
+                <input type="hidden" asp-for="ItemId" />
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">Decision</legend>
+                    <div class="choice" role="radiogroup" aria-label="Decision">
+                        @foreach (var c in InitiativeDecisionVm.Choices)
+                        {
+                            string id = "dec-" + c.Value.Replace(" ", "-");
+                            <input type="radio" name="Decision" id="@id" value="@c.Value" checked="@(Model.Decision == c.Value)" />
+                            <label for="@id">@c.Label</label>
+                        }
+                    </div>
+                    <div><span asp-validation-for="Decision" class="text-danger"></span></div>
+                </fieldset>
+                <div class="mb-3">
+                    <label asp-for="Comments" class="form-label"></label>
+                    <textarea asp-for="Comments" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <div class="form-text" data-comments-hint>Required when you reject, return or escalate; optional for an approval.</div>
+                    <span asp-validation-for="Comments" class="text-danger"></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Record decision</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+}
+else
+{
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <p class="text-muted">@(ini.IsOwner ? "You registered this initiative yourself, so you cannot decide on it." : $"This initiative is {ini.Status}, so there is nothing to decide. Only initiatives Pending Approval can be decided.")</p>
+}

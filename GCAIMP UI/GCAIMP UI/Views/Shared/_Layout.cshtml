@@ -103,6 +103,25 @@
                         </ul>
                     </div>
                 }
+                @if (User.IsInRole("Instructor"))
+                {
+                    @* Component 4: innovation initiatives *@
+                    <div>
+                        <div class="nav-heading">Innovation</div>
+                        <ul class="nav-group">
+                            <li><a class="nav-item-link @Active("Initiatives/Register")" aria-current="@Aria("Initiatives/Register")" asp-controller="Initiatives" asp-action="Register">@Icons.Get("file-plus") Register initiative</a></li>
+                            <li><a class="nav-item-link @Active("Initiatives/Mine", "Initiatives/Details", "Initiatives/AddType", "Initiatives/AddMilestone", "Initiatives/CompleteMilestone", "Initiatives/UploadEvidence")" aria-current="@Aria("Initiatives/Mine")" asp-controller="Initiatives" asp-action="Mine">@Icons.Get("flag") My initiatives</a></li>
+                        </ul>
+                    </div>
+                }
+                @* Component 4: training, for every signed-in member *@
+                <div>
+                    <div class="nav-heading">Training</div>
+                    <ul class="nav-group">
+                        <li><a class="nav-item-link @Active("Training/Upcoming", "Training/Session")" aria-current="@Aria("Training/Upcoming")" asp-controller="Training" asp-action="Upcoming">@Icons.Get("calendar") Upcoming sessions</a></li>
+                        <li><a class="nav-item-link @Active("Training/Mine")" aria-current="@Aria("Training/Mine")" asp-controller="Training" asp-action="Mine">@Icons.Get("book") My trainings</a></li>
+                    </ul>
+                </div>
                 @if (User.IsInRole("CurriculumReviewer"))
                 {
                     <div>
@@ -136,6 +155,9 @@
                             <li><a class="nav-item-link @Active("Approvals/Pending", "Approvals/Decide")" aria-current="@Aria("Approvals/Pending")" asp-controller="Approvals" asp-action="Pending">@Icons.Get("inbox") Awaiting my decision</a></li>
                             <li><a class="nav-item-link @Active("Approvals/Versions")" aria-current="@Aria("Approvals/Versions")" asp-controller="Approvals" asp-action="Versions">@Icons.Get("layers") Curriculum versions</a></li>
                             <li><a class="nav-item-link @Active("Dashboards/Faculty")" aria-current="@Aria("Dashboards/Faculty")" asp-controller="Dashboards" asp-action="Faculty">@Icons.Get("chart") Faculty dashboard</a></li>
+                            @* Component 4 *@
+                            <li><a class="nav-item-link @Active("InitiativeDecisions/Index", "InitiativeDecisions/Decide")" aria-current="@Aria("InitiativeDecisions/Index")" asp-controller="InitiativeDecisions" asp-action="Index">@Icons.Get("flag") Faculty initiatives</a></li>
+                            <li><a class="nav-item-link @Active("Training/Schedule")" aria-current="@Aria("Training/Schedule")" asp-controller="Training" asp-action="Schedule">@Icons.Get("calendar") Schedule training</a></li>
                         </ul>
                     </div>
                 }

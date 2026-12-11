@@ -1,0 +1,36 @@
+@model List<GCAIMP_UI.ViewModels.MyInitiativeRow>
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "My initiatives";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <p class="text-muted mb-0">Initiatives you registered (you manage them) and initiatives you are a member of (view only).</p>
+    <a asp-action="Register" class="btn btn-primary">Register initiative</a>
+</div>
+<section class="panel" aria-label="My initiatives">
+    @if (Model.Count == 0)
+    {
+        <p class="empty">You have no initiatives yet. Use <a asp-action="Register">Register initiative</a> to start one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Title</th><th>My role</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model)
+                    {
+                        <tr>
+                            <td class="num">@i.InitiativeId</td>
+                            <td>@i.Title</td>
+                            <td>@(i.IsSubmitter ? "Submitter" : i.MyRole + " (view only)")</td>
+                            <td>@C4Lists.D(i.Deadline)</td>
+                            <td><span class="@C4Lists.InitiativePill(i.Status)">@i.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@i.InitiativeId" class="btn btn-sm @(i.IsSubmitter ? "btn-primary" : "btn-outline-secondary")">@(i.IsSubmitter ? "Open" : "View")</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

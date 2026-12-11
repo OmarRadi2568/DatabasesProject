@@ -1,0 +1,74 @@
+@model GCAIMP_UI.ViewModels.InitiativeTypeVm
+@using GCAIMP_UI.ViewModels
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">Initiative type</legend>
+    <div class="choice" role="radiogroup" aria-label="Initiative type">
+        @foreach (var t in C4Lists.InitiativeTypes)
+        {
+            string id = "type-" + t.Replace(" ", "-");
+            <input type="radio" name="InitiativeType" id="@id" value="@t" checked="@(Model.InitiativeType == t)" />
+            <label for="@id">@t</label>
+        }
+    </div>
+    <div><span asp-validation-for="InitiativeType" class="text-danger"></span></div>
+</fieldset>
+
+<div class="row g-3 mb-3" data-show-for="@C4Lists.AiType">
+    <div class="col-12">
+        <label asp-for="IntegrationObjective" class="form-label"></label>
+        <textarea asp-for="IntegrationObjective" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="IntegrationObjective" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ToolCategory" class="form-label"></label>
+        <input asp-for="ToolCategory" class="form-control" maxlength="50" placeholder="e.g. Generative AI" />
+        <span asp-validation-for="ToolCategory" class="text-danger"></span>
+    </div>
+    <div class="col-md-8"></div>
+    <div class="col-md-6">
+        <label asp-for="DataPrivacyNotes" class="form-label"></label>
+        <textarea asp-for="DataPrivacyNotes" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="DataPrivacyNotes" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AcademicIntegrityNotes" class="form-label"></label>
+        <textarea asp-for="AcademicIntegrityNotes" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="AcademicIntegrityNotes" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3" data-show-for="@C4Lists.MethodType">
+    <div class="col-md-6">
+        <label asp-for="PedagogicalApproach" class="form-label"></label>
+        <input asp-for="PedagogicalApproach" class="form-control" maxlength="150" placeholder="e.g. Flipped classroom" />
+        <span asp-validation-for="PedagogicalApproach" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ReferenceFramework" class="form-label"></label>
+        <input asp-for="ReferenceFramework" class="form-control" maxlength="150" placeholder="e.g. Active Learning" />
+        <span asp-validation-for="ReferenceFramework" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="DeliveryChange" class="form-label"></label>
+        <textarea asp-for="DeliveryChange" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="DeliveryChange" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3" data-show-for="@C4Lists.RedesignType">
+    <div class="col-md-6">
+        <label asp-for="AssessmentTypeAffected" class="form-label"></label>
+        <input asp-for="AssessmentTypeAffected" class="form-control" maxlength="50" placeholder="e.g. Lab report" />
+        <span asp-validation-for="AssessmentTypeAffected" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="RubricWeightingChanges" class="form-label"></label>
+        <textarea asp-for="RubricWeightingChanges" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="RubricWeightingChanges" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="FairnessSafeguards" class="form-label"></label>
+        <textarea asp-for="FairnessSafeguards" class="form-control" rows="2" maxlength="1000"></textarea>
+        <span asp-validation-for="FairnessSafeguards" class="text-danger"></span>
+    </div>
+</div>

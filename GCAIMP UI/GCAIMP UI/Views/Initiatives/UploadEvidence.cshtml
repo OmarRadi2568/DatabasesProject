@@ -1,0 +1,56 @@
+@model GCAIMP_UI.ViewModels.UploadEvidenceVm
+@using GCAIMP_UI.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Upload evidence";
+    var ini = (InitiativePageVm)ViewBag.Page;
+}
+<a asp-action="Details" asp-route-id="@Model.InitiativeId" class="back-link">← Back to the initiative</a>
+<div class="card" style="max-width: 760px">
+    <div class="card-header">#@ini.InitiativeId · @ini.Title</div>
+    <div class="card-body">
+        <p class="text-muted small">Upload a file (PDF, Word .docx, Excel .xlsx, PowerPoint .pptx, JPEG, PNG or ZIP, up to 10 MB) <b>or</b> paste a link starting with http:// or https://, not both.</p>
+        <form asp-action="UploadEvidence" method="post" enctype="multipart/form-data" novalidate>
+            <input type="hidden" asp-for="InitiativeId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ArtifactType" class="form-label"></label>
+                    <select asp-for="ArtifactType" asp-items="@(new SelectList(C4Lists.ArtifactTypes))" class="form-select">
+                        <option value="">Choose a type</option>
+                    </select>
+                    <span asp-validation-for="ArtifactType" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="File" class="form-label">File</label>
+                    <input asp-for="File" type="file" class="form-control" accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.zip" />
+                    <span asp-validation-for="File" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Link" class="form-label"></label>
+                    <input asp-for="Link" type="url" class="form-control" maxlength="1000" placeholder="https://" />
+                    <span asp-validation-for="Link" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MilestoneSeqNo" class="form-label"></label>
+                    <select asp-for="MilestoneSeqNo" asp-items="@(ini.Milestones.Select(m => new SelectListItem($"{m.SeqNo}. {m.Title}", m.SeqNo.ToString())))" class="form-select">
+                        <option value="">@(ini.Milestones.Count == 0 ? "This initiative has no milestones" : "None")</option>
+                    </select>
+                    <span asp-validation-for="MilestoneSeqNo" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">Description (optional)</label>
+                    <textarea asp-for="Description" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Upload evidence</button>
+            <a asp-action="Details" asp-route-id="@Model.InitiativeId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

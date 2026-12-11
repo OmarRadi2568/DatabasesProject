@@ -1,0 +1,108 @@
+@model GCAIMP_UI.ViewModels.ScheduleSessionVm
+@using GCAIMP_UI.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Schedule a training session";
+    var tools = (List<SelectListItem>)ViewBag.Tools;
+}
+<a asp-action="Upcoming" class="back-link">← Back to Upcoming sessions</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">New session</div>
+    <div class="card-body">
+        <p class="text-muted small">Required: tool (Approved or Under Review), title, date (today or later), capacity and mode. An online session needs a meeting link; an in-person session needs a venue.</p>
+        <form asp-action="Schedule" method="post" novalidate data-switch="Mode">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="ToolId" class="form-label"></label>
+                    <select asp-for="ToolId" asp-items="tools" class="form-select">
+                        <option value="">@(tools.Count == 0 ? "No tool is Approved or Under Review" : "Choose a tool")</option>
+                    </select>
+                    <span asp-validation-for="ToolId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Topic" class="form-label">Topic (optional)</label>
+                    <input asp-for="Topic" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Topic" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Trainer" class="form-label">Trainer (optional)</label>
+                    <input asp-for="Trainer" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Trainer" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SessionDate" class="form-label"></label>
+                    <input asp-for="SessionDate" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="SessionDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DurationMinutes" class="form-label"></label>
+                    <input asp-for="DurationMinutes" type="number" min="1" step="1" class="form-control" />
+                    <span asp-validation-for="DurationMinutes" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Capacity" class="form-label"></label>
+                    <input asp-for="Capacity" type="number" min="1" step="1" class="form-control" />
+                    <span asp-validation-for="Capacity" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">Description (optional)</label>
+                    <textarea asp-for="Description" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">Mode</legend>
+                <div class="choice" role="radiogroup" aria-label="Mode">
+                    @foreach (var m in C4Lists.SessionModes)
+                    {
+                        string id = "mode-" + m.Replace(" ", "-");
+                        <input type="radio" name="Mode" id="@id" value="@m" checked="@(Model.Mode == m)" />
+                        <label for="@id">@m</label>
+                    }
+                </div>
+                <div><span asp-validation-for="Mode" class="text-danger"></span></div>
+            </fieldset>
+            <div class="row g-3 mb-3" data-show-for="Online">
+                <div class="col-md-8">
+                    <label asp-for="MeetingLink" class="form-label"></label>
+                    <input asp-for="MeetingLink" type="url" class="form-control" maxlength="1000" placeholder="https://" />
+                    <span asp-validation-for="MeetingLink" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Platform" class="form-label">Platform (optional)</label>
+                    <input asp-for="Platform" class="form-control" maxlength="50" placeholder="e.g. Zoom" />
+                    <span asp-validation-for="Platform" class="text-danger"></span>
+                </div>
+                <div class="col-12 form-check ms-2">
+                    <input asp-for="RecordingAvailable" class="form-check-input" />
+                    <label asp-for="RecordingAvailable" class="form-check-label"></label>
+                </div>
+            </div>
+            <div class="row g-3 mb-3" data-show-for="In Person">
+                <div class="col-md-6">
+                    <label asp-for="Venue" class="form-label"></label>
+                    <input asp-for="Venue" class="form-control" maxlength="150" placeholder="e.g. Hall B1.10" />
+                    <span asp-validation-for="Venue" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Campus" class="form-label">Campus (optional)</label>
+                    <input asp-for="Campus" class="form-control" maxlength="50" />
+                    <span asp-validation-for="Campus" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="RequiredEquipment" class="form-label">Required equipment (optional)</label>
+                    <textarea asp-for="RequiredEquipment" class="form-control" rows="2" maxlength="1000"></textarea>
+                    <span asp-validation-for="RequiredEquipment" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Schedule session</button>
+            <a asp-action="Upcoming" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

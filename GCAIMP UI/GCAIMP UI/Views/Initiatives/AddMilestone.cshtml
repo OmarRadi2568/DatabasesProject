@@ -1,0 +1,37 @@
+@model GCAIMP_UI.ViewModels.AddMilestoneVm
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Add a milestone";
+    var ini = (InitiativePageVm)ViewBag.Page;
+    string today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<a asp-action="Details" asp-route-id="@Model.InitiativeId" class="back-link">← Back to the initiative</a>
+<div class="card" style="max-width: 760px">
+    <div class="card-header">#@ini.InitiativeId · @ini.Title</div>
+    <div class="card-body">
+        <p class="text-muted small">The milestone gets the next number automatically. Its due date must be today or later@(ini.Deadline is null ? "" : ", and on or before the implementation deadline (" + C4Lists.D(ini.Deadline) + ")").</p>
+        <form asp-action="AddMilestone" method="post" novalidate>
+            <input type="hidden" asp-for="InitiativeId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DueDate" class="form-label"></label>
+                    <input asp-for="DueDate" type="date" class="form-control" min="@today" max="@(ini.Deadline?.ToString("yyyy-MM-dd"))" />
+                    <span asp-validation-for="DueDate" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">Description (optional)</label>
+                    <textarea asp-for="Description" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add milestone</button>
+            <a asp-action="Details" asp-route-id="@Model.InitiativeId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

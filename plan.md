@@ -250,3 +250,94 @@ Milestone procedures/functions used: `NotifyApprovalDecision`, `BroadcastNotific
 ### Phase 7: Verify and document
 - [x] Build, run on `GCAIMP_Clean`, and test every spec as Dean, Management, Curriculum Reviewer and Instructor, positive and negative cases: 100 scripted HTTP checks through the real pages plus database checks, all passing on 2026-12-11 (not yet clicked through by hand in a browser).
 - [x] Update the README, `GCAIMP test members.txt` (who to use for Component 5) and CLAUDE.md, tick `plan.md`, and list the changed files for the user to commit and push.
+
+# Component 4 plan: Innovation Initiatives & Training
+
+Spec source: `GCAIMP_Milestone_3_.pdf` (GCAIMP Milestone 3, deadline 12/12/2026). Work happens on the local branch `component-4`. Nothing is committed or pushed without the user's OK.
+
+Specs:
+- **I-a** Instructors can register an innovation initiative for a course offering.
+- **I-b** Instructors can add milestones to an initiative and mark them as completed.
+- **I-c** Instructors can upload evidence for an initiative.
+- **I-d** Instructors can request the approval of an initiative from their dean.
+- **I-e** Instructors can track the progress of an initiative's milestones.
+- **I-f** Deans can approve, reject or return an initiative for revision, or escalate it to University Management.
+- **T-a** Deans can schedule a training session for a tool.
+- **T-b** Academic members can view the upcoming training sessions of a tool.
+- **T-c** Academic members can register for a training session.
+
+Milestone procedures/functions used: `RegisterInnovationInitiative`, `AddAIToolIntegration`, `AddMethodologyChange`, `AddAssessmentRedesign`, `AddMilestone`, `CompleteMilestone`, `UpdateMilestoneStatus`, `UploadEvidence`, `RequestInitiativeApproval`, `ViewMyInitiatives`, `ViewInitiativeProgress`, `CalculateInitiativeCompletion`, `ViewInitiativeEvidence`, `ViewFacultyInitiatives`, `DecideOnInitiative`, `EscalateToUniversity`, `ScheduleTrainingSession`, `ViewAvailableTrainingSessions`, `GetRemainingSeats`, `ViewTrainingAttendance`, `RegisterForTraining`, `CancelTrainingRegistration`, `ViewMyTrainingHistory`, `ViewMyPendingTraining`.
+
+## Notes found while reading
+
+- Component 5 made `DecideOnInitiative` and `EscalateToUniversity` notify the submitter (`NotifyApprovalDecision @Silent = 1`) inside their transaction. Both notifications stay; the site sends no second one.
+- Component 3's "Awaiting my decision" lists initiatives with the note "Decided on the initiatives page".
+- `RegisterInnovationInitiative`, `AddMilestone`, `CompleteMilestone`, `UploadEvidence` take no member ID, so they do not check who owns the initiative or its status.
+- `DecideOnInitiative` does not require comments (unlike `DecideOnProposal`); `EscalateToUniversity` lets a dean escalate their own initiative.
+- `ScheduleTrainingSession` takes no dean ID and accepts any tool. `RegisterForTraining` accepts a duplicate (PK error text), a past session and a non-Scheduled one.
+- No procedure sets an initiative to In Progress or Completed, and none edits an initiative's fields.
+- `executions.sql` calls these procedures with fixed dates (for example `ScheduleTrainingSession` on 2027-02-20), and step 2.13 registers Initiative 8 on an ended offering.
+
+## Decisions
+
+| # | Spec | Decision |
+|---|---|---|
+| C4-1 | all | Rules are checked in C# first and, where they do not depend on today's date, also in the existing procedures (no new procedures; new inputs are optional `= NULL` so `executions.sql` calls still work). **Every rule that compares with today's date stays in C# only** (offering current/future, deadlines after today, due dates from today, completion not in the future, session date today or later, registering for a past session), so `executions.sql` keeps working on any date. |
+| C4-2 | I-a | Only offerings the instructor teaches in the current or a future semester. Required: title (up to 150), description, motivation, implementation deadline (after today). Optional: target start semester (current or future) and one of the instructor's unmet assessments for that course. Faculty is the instructor's own. One type is required (AI tool integration / methodology change / assessment redesign) with its fields, all checked before saving; if the type step still fails, the initiative page offers "Add type". |
+| C4-3 | I-b | Submitter only. Any status except Rejected and Completed. Due date from today (C#) up to the implementation deadline (SQL too). Complete with a date: today by default, not in the future (C#), not before the registration date, not twice. Status can be set to Pending / In Progress / Delayed; a completed milestone is final. |
+| C4-4 | I-c | File or http/https link. Files: PDF, Word, Excel, PowerPoint, JPEG, PNG, ZIP, checked by signature, at most 10 MB, saved in `wwwroot/uploads/evidence/` with a GUID name and deleted again if the database refuses. Title required, artifact type dropdown, optional milestone of that initiative. Not for Rejected or Completed initiatives. |
+| C4-5 | I-d | "Request approval" for the submitter on Draft and Returned for Revision initiatives; the dean's comments are shown when it was returned. No editing of fields (re-request only). |
+| C4-6 | I-e | "My initiatives" list; initiative page with progress bar (`CalculateInitiativeCompletion`), milestones with Overdue badge (`ViewInitiativeProgress`), evidence with open links (`ViewInitiativeEvidence` adds EvidenceID and FilePathOrURL) and approval history. Initiatives where the instructor is only a member are read-only. |
+| C4-7 | I-f | "Faculty initiatives" page in the Dean's Approvals group, decision page with Approve / Reject / Return for revision / Escalate. Comments required except for Approve. Uses `DecideOnInitiative` / `EscalateToUniversity` (their notifications stay). SQL: comments required for reject and return; escalate requires comments and refuses the dean's own initiative. Component 3's `Approvals/Pending.cshtml` note becomes a "Decide" link (tell the Component 3 teammate). |
+| C4-8 | T-a | Dean only. Tools Approved or Under Review (SQL too). Date today or later (C#). Title and capacity (> 0) required, duration > 0 if given. Online: meeting link (http/https) required, platform and recording. In person: venue required, campus and equipment. `ScheduleTrainingSession` gains optional `@DeanID`. |
+| C4-9 | T-b | Every signed-in member. Tool picker, sessions dated today or later with status Scheduled (`ViewAvailableTrainingSessions` adds the status filter); full sessions show "Full" and no Register button. Session details page with remaining seats (`GetRemainingSeats`); deans also see the attendee list. |
+| C4-10 | T-c | Registration refused for a session that is not Scheduled, already registered or full (SQL and C#), or in the past (C# only). Extras: cancel a future registration, and "My trainings" (upcoming registrations, attended sessions, mandatory training still needed). |
+| C4-11 | extras | Only evidence list and approval history on the initiative page. No adopt-tools, team-member or training-requirement pages. |
+| C4-12 | nav | Sidebar: "Innovation" for Instructors (Register initiative, My initiatives), "Training" for every member (Upcoming sessions, My trainings); Dean's Approvals group gains Faculty initiatives and Schedule training. Home cards last. |
+| C4-13 | tests | Test cases go in `tests/test-cases/component-4.md`, written by the `test-case-writer` agent before the pages. |
+| C4-14 | all | No Audit_Log rows. |
+| C4-15 | order | Because of the deadline, the specs (I-a to I-f, T-a to T-c) are built and tested first. Cancel registration, the mandatory-training list and the Home cards come last and may be dropped if time runs out. |
+
+## Steps
+
+### Phase 0: Setup
+- [x] Create the local branch `component-4` from the updated `master`.
+- [x] Build a fresh `GCAIMP_Clean` database to start from.
+
+### Phase 1: SQL fixes (`procedures.sql`, existing procedures only, no today-date rules)
+- [x] `RegisterInnovationInitiative`: title required; submitter is an instructor who teaches the offering; faculty must be the submitter's.
+- [x] `AddMilestone`, `CompleteMilestone`, `UpdateMilestoneStatus`, `UploadEvidence`: optional `@MemberID` owner check, status not Rejected/Completed, due date not after the deadline, completion not before registration and not twice, completed milestone final, evidence milestone belongs to the initiative, title required.
+- [x] `DecideOnInitiative` / `EscalateToUniversity`: comments rules from C4-7; notifications unchanged.
+- [x] `ScheduleTrainingSession`: optional `@DeanID`, tool status Approved or Under Review.
+- [x] `RegisterForTraining`: refuse non-Scheduled sessions and duplicates.
+- [x] Today-date rules already in `ScheduleTrainingSession` (session date) and `CancelTrainingRegistration` (session today or past) moved to C#, so `executions.sql` (sessions on 2027-02-20) keeps working on any date (C4-1).
+- [x] `ViewAvailableTrainingSessions` (Scheduled only), `ViewInitiativeEvidence` (EvidenceID, FilePathOrURL).
+- [x] Rebuild a fresh database from all 4 scripts with 0 errors; check that a dean decision and an escalation still give the submitter an "Approval Decision" notification.
+
+### Phase 2: Test cases
+- [x] The `test-case-writer` agent writes `tests/test-cases/component-4.md` from the specs and C4-1 to C4-15.
+
+### Phase 3: Instructor initiative pages (Instructor only)
+- [x] Register initiative with its type (I-a, C4-2).
+- [x] My initiatives and the initiative page: progress, milestones, evidence, history (I-e, C4-6).
+- [x] Add milestone, complete milestone, change milestone status (I-b, C4-3).
+- [x] Upload evidence: file or link (I-c, C4-4).
+- [x] Request approval (I-d, C4-5).
+
+### Phase 4: Dean decisions (Dean only)
+- [x] Faculty initiatives page and decision page with the four outcomes (I-f, C4-7); Decide link on Awaiting my decision.
+
+### Phase 5: Training
+- [x] Schedule a session, Dean only (T-a, C4-8).
+- [x] Upcoming sessions of a tool and session details with attendees for deans (T-b, C4-9).
+- [x] Register for a session; My trainings with upcoming and attended sessions (T-c, C4-10).
+
+### Phase 6: Navigation and checks
+- [x] Sidebar groups in `_Layout.cshtml` (C4-12).
+- [x] Wrong roles get Access denied; signed-out visitors are sent to Login.
+- [x] Build, run on `GCAIMP_Clean` and test every spec, positive and negative cases. 98 scripted checks through the site passed on a fresh `GCAIMP_Clean` (2026-12-11).
+
+### Phase 7: Last (may be dropped if time runs out)
+- [x] Cancel registration and the mandatory-training list (C4-10).
+- [x] Home cards (C4-12).
+- [x] Update README, `GCAIMP test members.txt`, CLAUDE.md, tick `plan.md`, and list the changed files for the user to commit.

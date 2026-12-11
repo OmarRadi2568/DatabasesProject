@@ -1,0 +1,71 @@
+@model List<GCAIMP_UI.ViewModels.UpcomingSessionRow>
+@using GCAIMP_UI.ViewModels
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Upcoming training sessions";
+    var tools = (List<SelectListItem>)ViewBag.Tools;
+    int? toolId = ViewBag.ToolId;
+    string? toolName = ViewBag.ToolName;
+}
+<form method="get" asp-action="Upcoming" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div style="min-width: 320px">
+        <label for="toolId" class="form-label small mb-1">Tool</label>
+        <select id="toolId" name="toolId" asp-items="tools" class="form-select" onchange="this.form.submit()">
+            <option value="">Choose a tool</option>
+        </select>
+    </div>
+    <noscript><button type="submit" class="btn btn-outline-secondary">Show</button></noscript>
+    @if (User.IsInRole("Dean"))
+    {
+        <a asp-action="Schedule" asp-route-toolId="@toolId" class="btn btn-primary ms-auto">Schedule a session</a>
+    }
+</form>
+<section class="panel" aria-label="Upcoming sessions">
+    @if (toolId is null)
+    {
+        <p class="empty">Choose a tool to see its upcoming training sessions.</p>
+    }
+    else if (Model.Count == 0)
+    {
+        <p class="empty">@toolName has no upcoming scheduled training session.@(User.IsInRole("Dean") ? " Use Schedule a session to add one." : " Check again later.")</p>
+    }
+    else
+    {
+        <p class="text-muted small">Scheduled sessions of @toolName from today on, soonest first.</p>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Date</th><th>Session</th><th>Mode</th><th>Trainer</th><th class="text-end">Free seats</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@C4Lists.D(s.SessionDate)</td>
+                            <td><a asp-action="Session" asp-route-id="@s.SessionId">@s.Title</a></td>
+                            <td>@(s.Mode ?? "—")</td>
+                            <td>@(s.Trainer ?? "—")</td>
+                            <td class="text-end num">@s.RemainingSeats</td>
+                            <td class="text-end text-nowrap">
+                                @if (s.Registered)
+                                {
+                                    <span class="pill pill-ok">Registered</span>
+                                }
+                                else if (s.RemainingSeats <= 0)
+                                {
+                                    <span class="pill pill-bad">Full</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="Register" method="post" class="d-inline" data-confirm="Register for @s.Title on @C4Lists.D(s.SessionDate)?">
+                                        <input type="hidden" name="id" value="@s.SessionId" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Register</button>
+                                    </form>
+                                }
+                                <a asp-action="Session" asp-route-id="@s.SessionId" class="btn btn-sm btn-outline-secondary">Details</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

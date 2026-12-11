@@ -17,6 +17,7 @@ builder.Services.AddScoped<ProcedureRunner>();
 builder.Services.AddScoped<ProposalQueries>();
 builder.Services.AddScoped<SemesterService>();
 builder.Services.AddScoped<OutcomeQueries>();
+builder.Services.AddScoped<InitiativeQueries>();   // Component 4
 
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<MemoryTicketStore>();

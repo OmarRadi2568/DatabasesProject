@@ -134,3 +134,16 @@ document.querySelectorAll('form[data-assessment-form]').forEach(function (form) 
     ilo.addEventListener('change', update);
     update();
 });
+
+// Component 4: a form with data-switch="FieldName" shows only the [data-show-for] groups that match the
+// chosen radio value of that field (initiative type, training mode). Everything shows without JavaScript.
+document.querySelectorAll('form[data-switch]').forEach(function (form) {
+    var name = form.getAttribute('data-switch');
+    var groups = form.querySelectorAll('[data-show-for]');
+    function update() {
+        var picked = form.querySelector('input[name="' + name + '"]:checked');
+        groups.forEach(function (g) { g.hidden = !picked || g.getAttribute('data-show-for') !== picked.value; });
+    }
+    form.querySelectorAll('input[name="' + name + '"]').forEach(function (r) { r.addEventListener('change', update); });
+    update();
+});

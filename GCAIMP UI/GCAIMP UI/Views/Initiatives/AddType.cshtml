@@ -1,0 +1,19 @@
+@model GCAIMP_UI.ViewModels.InitiativeTypeVm
+@{
+    ViewData["Title"] = "Add the initiative type";
+    var ini = (GCAIMP_UI.ViewModels.InitiativePageVm)ViewBag.Page;
+}
+<a asp-action="Details" asp-route-id="@Model.InitiativeId" class="back-link">← Back to the initiative</a>
+<div class="card" style="max-width: 860px">
+    <div class="card-header">#@ini.InitiativeId · @ini.Title</div>
+    <div class="card-body">
+        <p class="text-muted small">Choose what kind of initiative this is and fill in its main fields.</p>
+        <form asp-action="AddType" method="post" novalidate data-switch="InitiativeType">
+            <input type="hidden" asp-for="InitiativeId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <partial name="_TypeFields" model="Model" />
+            <button type="submit" class="btn btn-primary">Save type</button>
+            <a asp-action="Details" asp-route-id="@Model.InitiativeId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

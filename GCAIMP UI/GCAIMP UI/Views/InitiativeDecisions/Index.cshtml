@@ -1,0 +1,51 @@
+@model List<GCAIMP_UI.ViewModels.FacultyInitiativeRow>
+@using GCAIMP_UI.ViewModels
+@using GCAIMP_UI.Controllers
+@{
+    ViewData["Title"] = "Faculty initiatives";
+    string status = ViewBag.Status;
+    string? faculty = ViewBag.FacultyName;
+}
+<form method="get" asp-action="Index" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <p class="text-muted mb-0 me-auto">@(faculty is null ? "You are not the dean of any faculty yet, so there are no initiatives to show." : $"Innovation initiatives of {faculty}. Initiatives Pending Approval wait for your decision.")</p>
+    <div>
+        <label for="status" class="form-label small mb-1">Status</label>
+        <select id="status" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var s in InitiativeDecisionsController.Statuses.Prepend("All"))
+            {
+                <option value="@s" selected="@(s == status)">@s</option>
+            }
+        </select>
+    </div>
+    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Show</button></noscript>
+</form>
+<section class="panel" aria-label="Faculty initiatives">
+    @if (Model.Count == 0)
+    {
+        <p class="empty">@(faculty is null ? "Nothing to show." : status == "Pending Approval" ? "No initiative is waiting for your decision." : $"No initiative of your faculty is {status}.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Title</th><th>Offering</th><th>Submitted by</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="num">@r.InitiativeId</td>
+                            <td>@r.Title</td>
+                            <td>@r.Offering</td>
+                            <td>@r.Submitter</td>
+                            <td>@C4Lists.D(r.Deadline)</td>
+                            <td><span class="@C4Lists.InitiativePill(r.Status)">@r.Status</span></td>
+                            <td class="text-end">
+                                <a asp-action="Decide" asp-route-id="@r.InitiativeId" class="btn btn-sm @(r.Status == "Pending Approval" ? "btn-primary" : "btn-outline-secondary")">@(r.Status == "Pending Approval" ? "Decide" : "View")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
