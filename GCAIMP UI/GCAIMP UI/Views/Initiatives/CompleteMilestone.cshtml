@@ -1,0 +1,27 @@
+@model GCAIMP_UI.ViewModels.CompleteMilestoneVm
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Mark a milestone completed";
+    var ini = (InitiativePageVm)ViewBag.Page;
+    var m = (MilestoneRow)ViewBag.Milestone;
+}
+<a asp-action="Details" asp-route-id="@Model.InitiativeId" class="back-link">← Back to the initiative</a>
+<div class="card" style="max-width: 640px">
+    <div class="card-header">#@ini.InitiativeId · @ini.Title</div>
+    <div class="card-body">
+        <p class="mb-1"><b>Milestone @m.SeqNo: @m.Title</b></p>
+        <p class="text-muted small">Due @C4Lists.D(m.DueDate) · now @m.Status. The completion date cannot be in the future or before the initiative was registered (@C4Lists.D(ini.RegistrationDate)). A completed milestone is final.</p>
+        <form asp-action="CompleteMilestone" method="post" novalidate data-confirm="Mark this milestone as completed? This cannot be undone.">
+            <input type="hidden" asp-for="InitiativeId" />
+            <input type="hidden" asp-for="SeqNo" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3" style="max-width: 240px">
+                <label asp-for="CompletionDate" class="form-label"></label>
+                <input asp-for="CompletionDate" type="date" class="form-control" min="@ini.RegistrationDate.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="CompletionDate" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Mark completed</button>
+            <a asp-action="Details" asp-route-id="@Model.InitiativeId" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>

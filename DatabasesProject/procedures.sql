@@ -1859,6 +1859,31 @@ BEGIN
         SELECT 'Course offering doesnt exist' AS ConfirmationMessage; RETURN;
     END
 
+    -- Milestone 3 (Component 4): the submitter must be an instructor who teaches the offering,
+    -- in their own faculty, and the title is required. Rules that compare with today's date are
+    -- checked by the web site only, so this script keeps working on any date.
+    SET @Title = NULLIF(LTRIM(RTRIM(@Title)), '');
+    IF @Title IS NULL
+    BEGIN
+        SELECT 'The initiative title is required. Enter a title and register again.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF NOT EXISTS(SELECT 1 FROM Academic_Instructor WHERE MemberID = @SubmitterID)
+    BEGIN
+        SELECT 'Only an instructor can register an innovation initiative.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF NOT EXISTS(SELECT 1 FROM Course_Offering WHERE CourseCode = @CourseCode AND SemesterID = @SemesterID
+                    AND SectionID = @SectionID AND InstructorID = @SubmitterID)
+    BEGIN
+        SELECT 'You do not teach this course offering. Choose one of the offerings you teach.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF NOT EXISTS(SELECT 1 FROM Academic_Member WHERE MemberID = @SubmitterID AND FacultyID = @FacultyID)
+    BEGIN
+        SELECT 'An initiative belongs to the submitter''s own faculty. Choose your own faculty.' AS ConfirmationMessage; RETURN;
+    END
+
     INSERT INTO Innovation_Initiative (
         Title,
         InitiativeDescription,
@@ -2128,7 +2153,8 @@ CREATE OR ALTER PROCEDURE AddMilestone
     @InitiativeID INT,
     @Title VARCHAR(150),
     @Description VARCHAR(1000),
-    @DueDate DATE
+    @DueDate DATE,
+    @MemberID INT = NULL   -- Milestone 3: when given, only the initiative's submitter may add milestones
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2138,6 +2164,29 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID)
     BEGIN
         SELECT 'Initiative doesnt exist' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Milestone 3 (Component 4): owner, status, title and deadline checks.
+    IF @MemberID IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND SubmitterID = @MemberID)
+    BEGIN
+        SELECT 'Only the member who registered this initiative can add milestones to it.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND InitiativeStatus IN ('Rejected', 'Completed'))
+    BEGIN
+        SELECT 'Milestones cannot be added to a Rejected or Completed initiative.' AS ConfirmationMessage; RETURN;
+    END
+
+    SET @Title = NULLIF(LTRIM(RTRIM(@Title)), '');
+    IF @Title IS NULL OR @DueDate IS NULL
+    BEGIN
+        SELECT 'A milestone needs a title and a due date. Enter both and add it again.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID
+                AND ImplementationDeadline IS NOT NULL AND @DueDate > ImplementationDeadline)
+    BEGIN
+        SELECT 'The due date is after the initiative''s implementation deadline. Choose a date on or before the deadline.' AS ConfirmationMessage; RETURN;
     END
 
     DECLARE @NewSeqNo INT;
@@ -2179,7 +2228,8 @@ GO
 CREATE OR ALTER PROCEDURE CompleteMilestone
     @InitiativeID INT,
     @SeqNo INT,
-    @CompletionDate DATE
+    @CompletionDate DATE,
+    @MemberID INT = NULL   -- Milestone 3: when given, only the initiative's submitter may complete milestones
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2194,6 +2244,27 @@ BEGIN
     IF @CompletionDate IS NULL
     BEGIN
         SELECT 'Completion date cannot be NULL' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Milestone 3 (Component 4): owner, status, date and "only once" checks.
+    IF @MemberID IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND SubmitterID = @MemberID)
+    BEGIN
+        SELECT 'Only the member who registered this initiative can complete its milestones.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND InitiativeStatus IN ('Rejected', 'Completed'))
+    BEGIN
+        SELECT 'Milestones of a Rejected or Completed initiative cannot be changed.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Milestone WHERE InitiativeID = @InitiativeID AND SeqNo = @SeqNo AND MilestoneStatus = 'Completed')
+    BEGIN
+        SELECT 'This milestone is already completed.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND @CompletionDate < RegistrationDate)
+    BEGIN
+        SELECT 'The completion date is before the initiative was registered. Choose a later date.' AS ConfirmationMessage; RETURN;
     END
 
     UPDATE Milestone
@@ -2216,7 +2287,8 @@ CREATE OR ALTER PROCEDURE UploadEvidence
     @Title VARCHAR(150),
     @ArtifactType VARCHAR(50),
     @FilePathOrURL VARCHAR(1000),
-    @Description VARCHAR(1000)
+    @Description VARCHAR(1000),
+    @MemberID INT = NULL   -- Milestone 3: when given, only the initiative's submitter may upload evidence
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2226,6 +2298,29 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID)
     BEGIN
         SELECT 'Initiative doesnt exist' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Milestone 3 (Component 4): owner, status, required fields and milestone checks.
+    IF @MemberID IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND SubmitterID = @MemberID)
+    BEGIN
+        SELECT 'Only the member who registered this initiative can upload evidence for it.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND InitiativeStatus IN ('Rejected', 'Completed'))
+    BEGIN
+        SELECT 'Evidence cannot be uploaded for a Rejected or Completed initiative.' AS ConfirmationMessage; RETURN;
+    END
+
+    SET @Title = NULLIF(LTRIM(RTRIM(@Title)), '');
+    SET @FilePathOrURL = NULLIF(LTRIM(RTRIM(@FilePathOrURL)), '');
+    IF @Title IS NULL OR @FilePathOrURL IS NULL
+    BEGIN
+        SELECT 'Evidence needs a title and a file or link. Enter both and upload again.' AS ConfirmationMessage; RETURN;
+    END
+
+    IF @MilestoneSeqNo IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Milestone WHERE InitiativeID = @InitiativeID AND SeqNo = @MilestoneSeqNo)
+    BEGIN
+        SELECT 'The chosen milestone does not belong to this initiative. Choose one of its milestones or none.' AS ConfirmationMessage; RETURN;
     END
 
     INSERT INTO Evidence (
@@ -2572,7 +2667,8 @@ GO
 CREATE OR ALTER PROCEDURE UpdateMilestoneStatus
 @InitiativeID INT,
 @SeqNo INT,
-@Status VARCHAR(50)
+@Status VARCHAR(50),
+@MemberID INT = NULL   -- Milestone 3: when given, only the initiative's submitter may change the status
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2588,6 +2684,32 @@ BEGIN
     IF @Status IS NULL OR @Status NOT IN ('Pending', 'In Progress', 'Completed', 'Delayed')
     BEGIN
         SELECT 'Status must be Pending, In Progress, Completed or Delayed.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    -- Milestone 3 (Component 4): owner and status checks. Completing needs a completion date,
+    -- so it goes through CompleteMilestone, and a completed milestone is final.
+    IF @MemberID IS NOT NULL AND NOT EXISTS (SELECT * FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND SubmitterID = @MemberID)
+    BEGIN
+        SELECT 'Only the member who registered this initiative can change its milestones.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    IF EXISTS (SELECT * FROM Innovation_Initiative WHERE InitiativeID = @InitiativeID AND InitiativeStatus IN ('Rejected', 'Completed'))
+    BEGIN
+        SELECT 'Milestones of a Rejected or Completed initiative cannot be changed.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    IF @Status = 'Completed'
+    BEGIN
+        SELECT 'To complete a milestone, use Mark completed and give the completion date.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    IF EXISTS (SELECT * FROM Milestone WHERE InitiativeID = @InitiativeID AND SeqNo = @SeqNo AND MilestoneStatus = 'Completed')
+    BEGIN
+        SELECT 'This milestone is already completed, so its status can no longer change.' AS ConfirmationMessage;
         RETURN;
     END
 
@@ -2612,8 +2734,11 @@ CREATE OR ALTER FUNCTION ViewInitiativeEvidence(
 RETURNS TABLE
 AS
     RETURN
-        SELECT 
-          e.Title AS EvidenceTitle,  
+        -- Milestone 3 (Component 4): also returns EvidenceID and FilePathOrURL, so the evidence can be opened.
+        SELECT
+          e.EvidenceID AS EvidenceID,
+          e.Title AS EvidenceTitle,
+          e.FilePathOrURL AS FilePathOrURL,
           e.ArtifactType AS ArtifactType,
           m.Title AS MilestoneTitle,
           e.UploadDate AS UploadDate
@@ -3418,6 +3543,14 @@ BEGIN
         RETURN;
     END
 
+    -- Milestone 3 (Component 4): comments explain a rejection or a return.
+    SET @Comments = NULLIF(LTRIM(RTRIM(@Comments)), '');
+    IF @Decision <> 'Approved' AND @Comments IS NULL
+    BEGIN
+        SELECT 'Comments are required when you reject or return an initiative. Explain the reason or what must change.' AS ConfirmationMessage;
+        RETURN;
+    END
+
     DECLARE @NotifyResult VARCHAR(1000);
 
     BEGIN TRAN;
@@ -3493,6 +3626,20 @@ BEGIN
     IF @Status <> 'Pending Approval'
     BEGIN
         SELECT 'Only an initiative that is Pending Approval can be escalated.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    -- Milestone 3 (Component 4): a dean cannot escalate their own initiative, and must say why.
+    IF @SubmitterID = @DeanID
+    BEGIN
+        SELECT 'A dean cannot escalate their own initiative.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    SET @Comments = NULLIF(LTRIM(RTRIM(@Comments)), '');
+    IF @Comments IS NULL
+    BEGIN
+        SELECT 'Comments are required when you escalate an initiative. Explain what University Management must decide.' AS ConfirmationMessage;
         RETURN;
     END
 
@@ -3912,7 +4059,8 @@ CREATE OR ALTER PROCEDURE ScheduleTrainingSession
     @RecordingAvailable BIT,
     @Venue VARCHAR(150),
     @Campus VARCHAR(50),
-    @RequiredEquipment VARCHAR(1000)
+    @RequiredEquipment VARCHAR(1000),
+    @DeanID INT = NULL   -- Milestone 3: when given, the member scheduling must be a dean
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -3927,15 +4075,31 @@ BEGIN
         RETURN;
     END
 
-    IF @Title IS NULL OR @Title = ''
+    -- Milestone 3 (Component 4): only deans schedule, and only for Approved or Under Review tools.
+    IF @DeanID IS NOT NULL AND NOT EXISTS (SELECT * FROM Dean WHERE MemberID = @DeanID)
+    BEGIN
+        SELECT 'Only a dean can schedule a training session.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    IF NOT EXISTS (SELECT * FROM Tool WHERE ToolID = @ToolID AND ToolStatus IN ('Approved', 'Under Review'))
+    BEGIN
+        SELECT 'Training can only be scheduled for a tool that is Approved or Under Review. Choose another tool.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    SET @Title = NULLIF(LTRIM(RTRIM(@Title)), '');
+    IF @Title IS NULL
     BEGIN
         SELECT 'Session title is required.' AS ConfirmationMessage;
         RETURN;
     END
 
-    IF @SessionDate IS NULL OR @SessionDate < CURRENT_TIMESTAMP - 1
+    -- Milestone 3 (Component 4): "today or later" is checked by the web site only, so this
+    -- script (and executions.sql, which uses fixed dates) keeps working on any date.
+    IF @SessionDate IS NULL
     BEGIN
-        SELECT 'Session date must be today or in the future.' AS ConfirmationMessage;
+        SELECT 'Session date is required.' AS ConfirmationMessage;
         RETURN;
     END
 
@@ -4836,6 +5000,7 @@ RETURN
     FROM Training_Session ts
     WHERE ts.ToolID = @ToolID
       AND ts.SessionDate >= CAST(GETDATE() AS DATE)
+      AND ts.SessionStatus = 'Scheduled'   -- Milestone 3 (Component 4): cancelled or completed sessions are not upcoming
 );
 GO
 
@@ -4874,6 +5039,23 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM Training_Session WHERE SessionID = @SessionID)
     BEGIN
         SELECT 'Session doesnt exist' AS ConfirmationMessage; RETURN;
+    END
+
+    -- Milestone 3 (Component 4): only Scheduled sessions take registrations, and only once per member.
+    -- (Whether the session is still in the future is checked by the web site, not here.)
+    IF NOT EXISTS(SELECT 1 FROM Training_Session WHERE SessionID = @SessionID AND SessionStatus = 'Scheduled')
+    BEGIN
+        SELECT 'This session is not open for registration (it is not Scheduled).' AS ConfirmationMessage; RETURN;
+    END
+
+    IF NOT EXISTS(SELECT 1 FROM Academic_Member WHERE MemberID = @MemberID)
+    BEGIN
+        SELECT 'Member doesnt exist' AS ConfirmationMessage; RETURN;
+    END
+
+    IF EXISTS(SELECT 1 FROM Session_Attendance WHERE SessionID = @SessionID AND MemberID = @MemberID)
+    BEGIN
+        SELECT 'You are already registered for this session.' AS ConfirmationMessage; RETURN;
     END
 
     DECLARE @Capacity INT;
@@ -4933,12 +5115,8 @@ BEGIN
         SELECT 'The member is not registered for this session' AS ConfirmationMessage; RETURN;
     END
 
-    IF EXISTS(SELECT 1 FROM Training_Session
-              WHERE SessionID = @SessionID
-                AND SessionDate <= CAST(GETDATE() AS DATE))
-    BEGIN
-        SELECT 'The session has already taken place or is today' AS ConfirmationMessage; RETURN;
-    END
+    -- Milestone 3 (Component 4): "the session has already taken place or is today" is checked by
+    -- the web site only, so executions.sql (fixed dates) keeps working on any date.
 
     DELETE FROM Session_Attendance
     WHERE SessionID = @SessionID

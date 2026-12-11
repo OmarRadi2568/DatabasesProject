@@ -1,0 +1,88 @@
+@model GCAIMP_UI.ViewModels.SessionDetailsVm
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "Training session";
+}
+<a asp-action="Upcoming" asp-route-toolId="@Model.ToolId" class="back-link">← Back to the sessions of @Model.Tool</a>
+<section class="summary" aria-label="Session summary">
+    <div class="summary-main">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <h2 class="section-title" style="font-size: 1.6rem">@Model.Title</h2>
+            <span class="pill @(Model.Status == "Scheduled" ? "pill-info" : Model.Status == "Completed" ? "pill-ok" : "pill-wait")">@Model.Status</span>
+            @if (Model.Registered) { <span class="pill pill-ok">You are registered</span> }
+        </div>
+        <div class="summary-sub">@Model.Tool · @C4Lists.D(Model.SessionDate)@(Model.DurationMinutes is int d ? $" · {d} minutes" : "") · @Model.Mode</div>
+        <div class="chips">
+            <span class="chip">Session #@Model.SessionId</span>
+            <span class="chip">@Model.RemainingSeats of @Model.Capacity seats free</span>
+        </div>
+    </div>
+</section>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    @if (Model.CanRegister)
+    {
+        <form asp-action="Register" method="post" data-confirm="Register for this session?">
+            <input type="hidden" name="id" value="@Model.SessionId" />
+            <input type="hidden" name="from" value="session" />
+            <button type="submit" class="btn btn-primary">Register</button>
+        </form>
+    }
+    else if (!Model.Registered)
+    {
+        <p class="text-muted mb-0">@(Model.IsPast ? "This session has already taken place." : Model.Status != "Scheduled" ? $"This session is {Model.Status} and takes no registrations." : "This session is full.")</p>
+    }
+    @if (Model.CanCancel)
+    {
+        <form asp-action="Cancel" method="post" data-confirm="Cancel your registration for this session?">
+            <input type="hidden" name="id" value="@Model.SessionId" />
+            <input type="hidden" name="from" value="session" />
+            <button type="submit" class="btn btn-outline-secondary">Cancel my registration</button>
+        </form>
+    }
+</div>
+
+<div class="cols mb-4">
+    <section class="panel" aria-labelledby="sd-h">
+        <h2 id="sd-h" class="section-title mb-3">Details</h2>
+        <dl class="info">
+            <dt>Topic</dt><dd>@(Model.Topic ?? "-")</dd>
+            <dt>Description</dt><dd style="white-space: pre-line">@(Model.Description ?? "-")</dd>
+            <dt>Trainer</dt><dd>@(Model.Trainer ?? "-")</dd>
+            @if (Model.Mode == "Online")
+            {
+                <dt>Platform</dt><dd>@(Model.Platform ?? "-")</dd>
+                <dt>Meeting link</dt><dd>@if (Model.MeetingLink != null) { <a href="@Model.MeetingLink" target="_blank" rel="noopener noreferrer">@Model.MeetingLink</a> } else { <text>-</text> }</dd>
+                <dt>Recording</dt><dd>@(Model.RecordingAvailable ? "Available" : "Not available")</dd>
+            }
+            else
+            {
+                <dt>Venue</dt><dd>@(Model.Venue ?? "-")</dd>
+                <dt>Campus</dt><dd>@(Model.Campus ?? "-")</dd>
+                <dt>Equipment</dt><dd>@(Model.RequiredEquipment ?? "-")</dd>
+            }
+        </dl>
+    </section>
+    @if (Model.Attendees is not null)
+    {
+        <section class="panel" aria-labelledby="sa-h">
+            <h2 id="sa-h" class="section-title mb-3">Registered members (@Model.Attendees.Count)</h2>
+            @if (Model.Attendees.Count == 0)
+            {
+                <p class="empty">Nobody has registered yet.</p>
+            }
+            else
+            {
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Name</th><th>Rank</th><th>E-mail</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Attendees)
+                        {
+                            <tr><td>@a.Name</td><td>@(a.Rank ?? "-")</td><td>@a.Email</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+</div>

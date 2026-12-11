@@ -1,0 +1,30 @@
+@model GCAIMP_UI.ViewModels.InitiativePageVm
+@{
+    ViewData["Title"] = "Initiative progress";
+    ViewData["ShowActions"] = true;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <a asp-action="Mine" class="back-link">← Back to My initiatives</a>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        @if (Model.IsOwner && Model.Types.Count == 0)
+        {
+            <a asp-action="AddType" asp-route-id="@Model.InitiativeId" class="btn btn-outline-secondary">Add type</a>
+        }
+        @if (Model.CanRequest)
+        {
+            <form asp-action="RequestApproval" method="post" data-confirm="Send this initiative to your dean for approval?">
+                <input type="hidden" name="id" value="@Model.InitiativeId" />
+                <button type="submit" class="btn btn-primary">Request dean approval</button>
+            </form>
+        }
+    </div>
+</div>
+@if (!Model.IsOwner)
+{
+    <p class="text-muted small">You are a member of this initiative, so you can follow its progress. Only @Model.Submitter, who registered it, can change it.</p>
+}
+else if (!Model.CanManage)
+{
+    <p class="text-muted small">This initiative is @Model.Status, so its milestones and evidence can no longer change.</p>
+}
+<partial name="_InitiativeDetails" model="Model" />

@@ -84,6 +84,9 @@ Each role sees only its own menu links. Other roles get *Access denied*.
 | Curriculum Reviewer | Accreditation | For your faculty's programs: list accreditation reviews, open a review, update its status, decision and submission date (a decision only when Completed; Completed is final), attach the program's approved mappings and view the accreditation pack |
 | Curriculum Reviewer | Outcomes review | For your faculty's programs: approve or reject pending ILO-to-PLO mappings, curriculum map (matrix or table, with a coverage summary), uncovered PLOs, PLO attainment per semester |
 | Dean | Approvals | Decide on pending proposals, approve curriculum versions, "Faculty dashboard" of your faculty per semester |
+| Instructor | Innovation | Register an innovation initiative (with its type) for an offering you teach now or next, "My initiatives": add milestones, mark them completed or change their status, upload evidence (file or link), request dean approval, track progress and the approval history |
+| Dean | Approvals | "Faculty initiatives": approve, reject, return for revision or escalate your faculty's initiatives (comments required except for Approve); "Schedule training" for an Approved or Under Review tool |
+| Any signed-in member | Training | "Upcoming sessions" of a tool (Full sessions marked), session details (deans also see who registered), register; "My trainings": upcoming registrations (cancel until the day before), attended sessions and mandatory training still needed |
 | University Management | University | Decide on escalated proposals, broadcast an announcement to every member of a role, "University dashboard" per semester, "Tool adoption" |
 
 ## Architecture

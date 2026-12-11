@@ -1,0 +1,91 @@
+@model GCAIMP_UI.ViewModels.MyTrainingsVm
+@using GCAIMP_UI.ViewModels
+@{
+    ViewData["Title"] = "My trainings";
+}
+<p class="text-muted">Sessions you registered for, sessions you attended, and mandatory training your initiatives still need from you.</p>
+
+<section class="panel mb-4" aria-labelledby="up-h">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <h2 id="up-h" class="section-title mb-0">Upcoming registrations</h2>
+        <a asp-action="Upcoming" class="btn btn-sm btn-primary ms-auto">Find a session</a>
+    </div>
+    @if (Model.Upcoming.Count == 0)
+    {
+        <p class="empty">You are not registered for any upcoming session. Use Find a session to register.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Date</th><th>Session</th><th>Tool</th><th>Mode</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model.Upcoming)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@C4Lists.D(s.SessionDate)</td>
+                            <td><a asp-action="Session" asp-route-id="@s.SessionId">@s.Title</a>@if (s.Status != "Scheduled") { <span class="pill pill-wait ms-1">@s.Status</span> }</td>
+                            <td>@s.Tool</td>
+                            <td>@(s.Mode ?? "—")</td>
+                            <td class="text-end">
+                                @if (s.SessionDate > DateOnly.FromDateTime(DateTime.Today))
+                                {
+                                    <form asp-action="Cancel" method="post" class="d-inline" data-confirm="Cancel your registration for @s.Title?">
+                                        <input type="hidden" name="id" value="@s.SessionId" />
+                                        <input type="hidden" name="from" value="mine" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Today</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="cols mb-4">
+    <section class="panel" aria-labelledby="at-h">
+        <h2 id="at-h" class="section-title mb-3">Attended</h2>
+        @if (Model.Attended.Count == 0)
+        {
+            <p class="empty">No past sessions yet.</p>
+        }
+        else
+        {
+            <ul class="activity">
+                @foreach (var s in Model.Attended)
+                {
+                    <li>
+                        <span class="dot" aria-hidden="true" style="background: var(--teal)"></span>
+                        <div><b>@s.Title</b><div class="meta">@s.Tool · @C4Lists.D(s.SessionDate) · @(s.Mode ?? "")</div></div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="panel" aria-labelledby="pt-h">
+        <h2 id="pt-h" class="section-title mb-3">Mandatory training still needed</h2>
+        @if (Model.Pending.Count == 0)
+        {
+            <p class="empty">Nothing: you meet every mandatory training requirement of your initiatives.</p>
+        }
+        else
+        {
+            <ul class="activity">
+                @foreach (var p in Model.Pending)
+                {
+                    <li>
+                        <span class="dot" aria-hidden="true" style="background: var(--gold)"></span>
+                        <div><b>@p.Tool</b> for @p.Initiative<div class="meta">@(p.Requirement ?? "")@(p.RequiredBy is null ? "" : " · by " + C4Lists.D(p.RequiredBy))</div></div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

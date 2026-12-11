@@ -88,3 +88,17 @@ Component 5 - who to use for what
   submission date that is not in the future.
 - Faculty dashboard (sidebar "Approvals"): Deans 1, 2, 3; Dean 15 heads Applied Arts (all zeros).
 - University dashboard and Tool adoption (sidebar "University"): University Management 11, 12 or 16.
+
+Component 4 - who to use for what
+- Register initiative / My initiatives (sidebar "Innovation"): Instructor 4 (offerings CSEN301 and CSEN330 in Winter 2026/2027).
+  Initiative 1 (In Progress) has an overdue milestone; initiative 3 is Approved. Instructor 5 is a member of initiative 1 and sees it
+  read-only. Milestones, evidence and status changes are refused on Rejected and Completed initiatives.
+- Request approval: register an initiative as 4, then "Request dean approval" on its page (Draft or Returned for Revision only).
+- Faculty initiatives (sidebar "Approvals"): Dean 1 (Informatics). The seed has no initiative Pending Approval, so request one first.
+  Reject, Return and Escalate need comments. The submitter gets one "Approval Decision" notification. Escalated initiatives
+  then appear for University Management 11, 12 or 16. Dean 2 cannot open Informatics initiatives.
+- Schedule training (sidebar "Approvals"): any Dean (1, 2, 3, 15). Tools must be Approved or Under Review (Quiz Generator AI is
+  Under Review). The date must be today or later; Online needs a meeting link, In Person a venue.
+- Upcoming sessions / My trainings (sidebar "Training"): every member. Only Scheduled sessions from today on are listed.
+  Session 7 (20 Feb 2027) is open for registration. Session 3 is in the past (members 5 and 9 attended it).
+  A registration can be cancelled until the day before the session. Deans see who registered on the session page.

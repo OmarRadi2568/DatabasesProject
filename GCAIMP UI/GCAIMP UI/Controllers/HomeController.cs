@@ -104,6 +104,21 @@ namespace GCAIMP_UI.Controllers
                 cards.Add(new RoleCard("Accreditation reviews", Plural(open, "review of your faculty is", "reviews of your faculty are") + " not completed yet.", open, "Accreditation", "Index", "award"));
             }
 
+            // Component 4: innovation initiatives and training.
+            var c4Today = SemesterService.Today;
+            if (User.IsInRole("Instructor"))
+            {
+                int returnedInitiatives = await _db.InnovationInitiatives.CountAsync(i => i.SubmitterId == me && i.InitiativeStatus == "Returned for Revision");
+                cards.Add(new RoleCard("My initiatives", Plural(returnedInitiatives, "initiative was", "initiatives were") + " returned to you for revision.", returnedInitiatives, "Initiatives", "Mine", "flag"));
+            }
+            if (User.IsInRole("Dean"))
+            {
+                int pendingInitiatives = await _db.InnovationInitiatives.CountAsync(i => i.InitiativeStatus == "Pending Approval" && i.Faculty.DeanId == me);
+                cards.Add(new RoleCard("Faculty initiatives", Plural(pendingInitiatives, "initiative waits", "initiatives wait") + " for your decision.", pendingInitiatives, "InitiativeDecisions", "Index", "flag"));
+            }
+            int upcomingTrainings = await _db.TrainingSessions.CountAsync(s => s.SessionDate >= c4Today && s.Members.Any(m => m.MemberId == me));
+            cards.Add(new RoleCard("My trainings", $"You are registered for {Plural(upcomingTrainings, "upcoming session", "upcoming sessions")}.", -1, "Training", "Mine", "book"));
+
             // Component 5: every member's notifications.
             var unreadValue = (await _proc.ScalarAsync("GetUnreadNotificationCount", new { MemberID = me })).First?["Value"];
             int unread = unreadValue is null ? 0 : Convert.ToInt32(unreadValue);

@@ -1,0 +1,74 @@
+@model GCAIMP_UI.ViewModels.RegisterInitiativeVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Register an innovation initiative";
+    var offerings = (List<SelectListItem>)ViewBag.Offerings;
+    var semesters = (List<SelectListItem>)ViewBag.Semesters;
+    var assessments = (List<SelectListItem>)ViewBag.Assessments;
+}
+<a asp-action="Mine" class="back-link">← Back to My initiatives</a>
+@if (offerings.Count == 0)
+{
+    <section class="panel" style="max-width: 860px">
+        <p class="empty">You do not teach any course offering in the current or a future semester, so you cannot register an initiative now. Ask a System Admin to assign you an offering.</p>
+    </section>
+}
+else
+{
+<div class="card" style="max-width: 860px">
+    <div class="card-header">New initiative</div>
+    <div class="card-body">
+        <p class="text-muted small">Required: title, description, motivation, course offering, implementation deadline and the initiative type with its main fields. The initiative starts as a Draft; you request your dean's approval later.</p>
+        <form asp-action="Register" method="post" novalidate data-switch="InitiativeType">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="OfferingKey" class="form-label"></label>
+                    <select asp-for="OfferingKey" asp-items="offerings" class="form-select" data-refresh>
+                        <option value="">Choose one of your offerings</option>
+                    </select>
+                    <span asp-validation-for="OfferingKey" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ImplementationDeadline" class="form-label"></label>
+                    <input asp-for="ImplementationDeadline" type="date" class="form-control" />
+                    <span asp-validation-for="ImplementationDeadline" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="TargetStartSemesterId" class="form-label"></label>
+                    <select asp-for="TargetStartSemesterId" asp-items="semesters" class="form-select">
+                        <option value="">Not set</option>
+                    </select>
+                    <span asp-validation-for="TargetStartSemesterId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="AssessmentId" class="form-label"></label>
+                    <select asp-for="AssessmentId" asp-items="assessments" class="form-select" disabled="@(Model.OfferingKey is null)">
+                        <option value="">@(Model.OfferingKey is null ? "Choose an offering first" : assessments.Count == 0 ? "None of your assessments of this course missed its target" : "No assessment")</option>
+                    </select>
+                    <span asp-validation-for="AssessmentId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Motivation" class="form-label"></label>
+                    <textarea asp-for="Motivation" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Motivation" class="text-danger"></span>
+                </div>
+            </div>
+            <partial name="_TypeFields" model="Model" />
+            <button type="submit" class="btn btn-primary">Register initiative</button>
+            <button type="submit" name="refresh" value="1" class="btn btn-outline-secondary" data-refresh-button>Update lists</button>
+            <a asp-action="Mine" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>
+}

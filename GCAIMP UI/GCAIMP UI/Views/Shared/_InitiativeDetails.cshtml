@@ -1,0 +1,172 @@
+@model GCAIMP_UI.ViewModels.InitiativePageVm
+@using GCAIMP_UI.ViewModels
+@{
+    // ViewData["ShowActions"] = true on the instructor's own page: milestone buttons are shown.
+    bool actions = ViewData["ShowActions"] as bool? == true && Model.CanManage;
+    int done = Model.Milestones.Count(m => m.Status == "Completed");
+    int overdue = Model.Milestones.Count(m => m.IsOverdue);
+}
+<section class="summary" aria-label="Initiative summary">
+    <div class="summary-main">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <h2 class="section-title" style="font-size: 1.6rem">@Model.Title</h2>
+            <span class="@C4Lists.InitiativePill(Model.Status)">@Model.Status</span>
+        </div>
+        <div class="summary-sub">Registered by @Model.Submitter · @C4Lists.D(Model.RegistrationDate) · @Model.Faculty</div>
+        <div class="chips">
+            <span class="chip">Initiative #@Model.InitiativeId</span>
+            @foreach (var t in Model.Types) { <span class="chip role">@t</span> }
+            @if (Model.Types.Count == 0) { <span class="chip">No type yet</span> }
+            <span class="chip">@Model.Offering</span>
+        </div>
+    </div>
+</section>
+
+@if (Model.LastReturn is HistoryRow ret)
+{
+    <div class="alert alert-warning" role="status">
+        <b>Returned for revision by @ret.Approver on @C4Lists.D(ret.Date).</b>
+        @if (ret.Comments != null) { <div class="mt-1" style="white-space: pre-line">@ret.Comments</div> }
+        @if (Model.IsOwner) { <div class="small mt-1">Address the comments (for example with new milestones or evidence), then request approval again.</div> }
+    </div>
+}
+
+<section class="panel mb-4" aria-labelledby="prog-h">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <h2 id="prog-h" class="section-title mb-0">Milestone progress</h2>
+        @if (actions)
+        {
+            <a asp-controller="Initiatives" asp-action="AddMilestone" asp-route-id="@Model.InitiativeId" class="btn btn-sm btn-primary ms-auto">Add milestone</a>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="meter" style="flex: 1; max-width: 420px" role="progressbar" aria-label="Milestones completed"
+             aria-valuenow="@((int)Model.Completion)" aria-valuemin="0" aria-valuemax="100"><span style="width: @(Model.Completion.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+        <b>@Model.Completion.ToString("0.##")%</b>
+        <span class="text-muted small">@done of @Model.Milestones.Count completed@(overdue > 0 ? $" · {overdue} overdue" : "")</span>
+    </div>
+    @if (Model.Milestones.Count == 0)
+    {
+        <p class="empty">No milestones yet.@(actions ? " Use Add milestone to plan the steps of this initiative." : "")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>#</th><th>Milestone</th><th>Due</th><th>Completed</th><th>Status</th>@if (actions) { <th></th> }</tr></thead>
+                <tbody>
+                    @foreach (var m in Model.Milestones)
+                    {
+                        <tr>
+                            <td class="num">@m.SeqNo</td>
+                            <td>@m.Title</td>
+                            <td>@C4Lists.D(m.DueDate)</td>
+                            <td>@C4Lists.D(m.CompletionDate)</td>
+                            <td>
+                                <span class="@C4Lists.MilestonePill(m.Status, false)">@m.Status</span>
+                                @if (m.IsOverdue) { <span class="pill pill-bad">Overdue</span> }
+                            </td>
+                            @if (actions)
+                            {
+                                <td class="text-end text-nowrap">
+                                    @if (m.Status != "Completed")
+                                    {
+                                        <form asp-controller="Initiatives" asp-action="SetMilestoneStatus" method="post" class="d-inline-flex gap-1 align-items-center">
+                                            <input type="hidden" name="id" value="@Model.InitiativeId" />
+                                            <input type="hidden" name="seq" value="@m.SeqNo" />
+                                            <label class="visually-hidden" for="st-@m.SeqNo">Status of milestone @m.SeqNo</label>
+                                            <select name="status" id="st-@m.SeqNo" class="form-select form-select-sm" style="width: auto">
+                                                @foreach (var s in C4Lists.MilestoneStatuses)
+                                                {
+                                                    <option value="@s" selected="@(s == m.Status)">@s</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Set</button>
+                                        </form>
+                                        <a asp-controller="Initiatives" asp-action="CompleteMilestone" asp-route-id="@Model.InitiativeId" asp-route-seq="@m.SeqNo" class="btn btn-sm btn-primary">Mark completed</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Final</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="cols mb-4">
+    <section class="panel" aria-labelledby="det-h">
+        <h2 id="det-h" class="section-title mb-3">Details</h2>
+        <dl class="info">
+            <dt>Description</dt><dd style="white-space: pre-line">@(Model.Description ?? "-")</dd>
+            <dt>Motivation</dt><dd style="white-space: pre-line">@(Model.Motivation ?? "-")</dd>
+            <dt>Course offering</dt><dd>@Model.Offering</dd>
+            <dt>Implementation deadline</dt><dd>@C4Lists.D(Model.Deadline)</dd>
+            <dt>Target start</dt><dd>@(Model.TargetStart ?? "-")</dd>
+            <dt>Linked assessment</dt><dd>@(Model.AssessmentId is null ? "-" : "#" + Model.AssessmentId)</dd>
+        </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="hist-h">
+        <h2 id="hist-h" class="section-title mb-3">Approval history</h2>
+        @if (Model.History.Count == 0)
+        {
+            <p class="empty">No decision has been recorded yet.</p>
+        }
+        else
+        {
+            <ul class="activity">
+                @foreach (var h in Model.History)
+                {
+                    <li>
+                        <span class="dot" aria-hidden="true" style="background: @(h.Decision == "Approved" ? "var(--teal)" : h.Decision == "Rejected" ? "#9A2E12" : "var(--gold)")"></span>
+                        <div>
+                            <b>@h.Level: @h.Decision</b>
+                            <div class="meta">@C4Lists.D(h.Date) · by @h.Approver</div>
+                            @if (h.Comments != null) { <div class="mt-1" style="white-space: pre-line">@h.Comments</div> }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<section class="panel mb-4" aria-labelledby="ev-h">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <h2 id="ev-h" class="section-title mb-0">Evidence</h2>
+        @if (actions)
+        {
+            <a asp-controller="Initiatives" asp-action="UploadEvidence" asp-route-id="@Model.InitiativeId" class="btn btn-sm btn-primary ms-auto">Upload evidence</a>
+        }
+    </div>
+    @if (Model.Evidence.Count == 0)
+    {
+        <p class="empty">No evidence has been uploaded yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Title</th><th>Type</th><th>Milestone</th><th>Uploaded</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Evidence)
+                    {
+                        <tr>
+                            <td>@e.Title</td>
+                            <td>@(e.ArtifactType ?? "-")</td>
+                            <td>@(e.Milestone ?? "-")</td>
+                            <td>@C4Lists.D(e.UploadDate)</td>
+                            <td class="text-end"><a href="@e.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">@(e.IsFile ? "Open file" : "Open link")</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
