@@ -63,6 +63,20 @@ public class AttemptThrottle
     public bool IsBlocked(string key, int max) =>
         _cache.TryGetValue("throttle:" + key, out Counter? c) && c!.Count >= max;
 
+    private readonly object _gate = new();
+
+    /// <summary>Counts one attempt and says whether it may go ahead. Check and count happen together, so parallel
+    /// requests cannot all slip in before the counter reaches the limit. Call <see cref="Reset"/> on success.</summary>
+    public bool TryAttempt(string key, int max, TimeSpan window)
+    {
+        lock (_gate)
+        {
+            if (IsBlocked(key, max)) return false;
+            Fail(key, window);
+            return true;
+        }
+    }
+
     public void Fail(string key, TimeSpan window)
     {
         var c = _cache.GetOrCreate("throttle:" + key, e => { e.AbsoluteExpirationRelativeToNow = window; return new Counter(); })!;

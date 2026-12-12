@@ -359,7 +359,7 @@ public class InitiativesController : Controller
             string target;
             if (data is not null)
             {
-                string dir = Path.Combine(_env.WebRootPath, "uploads", "evidence");
+                string dir = Path.Combine(_env.ContentRootPath, "App_Data", "evidence");
                 Directory.CreateDirectory(dir);
                 string fileName = $"{Guid.NewGuid():N}{ext}";
                 savedPath = Path.Combine(dir, fileName);

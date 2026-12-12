@@ -194,7 +194,8 @@ public class AccountController : Controller
 
         string email = vm.Email.Trim();
         string throttleKey = "login:" + email.ToLowerInvariant();
-        if (_throttle.IsBlocked(throttleKey, MaxFailedLogins))
+        // The attempt is counted before the password is checked (so parallel guesses cannot overshoot the limit); success resets it.
+        if (!_throttle.TryAttempt(throttleKey, MaxFailedLogins, ThrottleWindow))
         {
             ViewData["Error"] = "Login blocked: too many failed attempts for this e-mail. Wait 15 minutes, then try again, or ask a System Admin to reset your password.";
             return View(vm);
@@ -212,10 +213,10 @@ public class AccountController : Controller
             bool noPasswordSet = result.Message?.StartsWith("No password has been set") == true;
             if (!knowsPassword && !noPasswordSet)
             {
-                _throttle.Fail(throttleKey, ThrottleWindow);
                 ViewData["Error"] = LoginFailMessage;
                 return View(vm);
             }
+            if (knowsPassword) _throttle.Reset(throttleKey);   // the right password is not a guess
             ViewData["Error"] = $"Login failed: {result.Message}";
             return View(vm);
         }
@@ -223,7 +224,6 @@ public class AccountController : Controller
         string passwordHash = result.Get<string>("PasswordHash")!;
         if (!_passwords.Verify(vm.Password, passwordHash))
         {
-            _throttle.Fail(throttleKey, ThrottleWindow);
             ViewData["Error"] = LoginFailMessage;
             return View(vm);
         }

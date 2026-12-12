@@ -73,13 +73,21 @@ public class InitiativeQueries
     public async Task<List<MyInitiativeRow>> MineAsync(int memberId)
     {
         var rows = await _proc.SelectAsync("ViewMyInitiatives", new { MemberID = memberId });
-        return rows.Rows.Select(r => new MyInitiativeRow(
-                Convert.ToInt32(r["InitiativeID"]),
+        var list = new List<MyInitiativeRow>();
+        foreach (var r in rows.Rows)
+        {
+            var id = Convert.ToInt32(r["InitiativeID"]);
+            // Same function as the initiative page, so the list and the page always agree (C4-6).
+            var completion = await _proc.ScalarAsync("CalculateInitiativeCompletion", new { InitiativeID = id });
+            list.Add(new MyInitiativeRow(
+                id,
                 r["Title"]?.ToString() ?? "",
                 r["MyRole"]?.ToString() ?? "",
                 r["Status"]?.ToString() ?? "",
-                r["Deadline"] is DateTime d ? DateOnly.FromDateTime(d) : null))
-            .OrderByDescending(r => r.IsSubmitter).ThenByDescending(r => r.InitiativeId).ToList();
+                r["Deadline"] is DateTime d ? DateOnly.FromDateTime(d) : null,
+                completion.First?["Value"] is decimal c ? c : 0m));
+        }
+        return list.OrderByDescending(r => r.IsSubmitter).ThenByDescending(r => r.InitiativeId).ToList();
     }
 
     /// <summary>True when the member submitted the initiative or is assigned to it.</summary>

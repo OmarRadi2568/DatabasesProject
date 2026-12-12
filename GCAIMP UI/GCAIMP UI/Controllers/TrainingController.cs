@@ -197,6 +197,9 @@ public class TrainingController : Controller
         vm.Pending = pending.Rows.Select(r => new PendingTrainingRow(r["Initiative"]?.ToString() ?? "", r["Requirement"]?.ToString(),
                 r["Tool"]?.ToString() ?? "", r["RequiredByDate"] is DateTime d ? DateOnly.FromDateTime(d) : null))
             .OrderBy(r => r.RequiredBy).ToList();
+        // Each needed item links to that tool's upcoming sessions (C4-X-06).
+        var toolIds = await _db.Tools.ToDictionaryAsync(t => t.ToolName, t => t.ToolId);
+        vm.PendingToolIds = toolIds;
         return View(vm);
     }
 

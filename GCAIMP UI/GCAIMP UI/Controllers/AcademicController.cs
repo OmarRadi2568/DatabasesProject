@@ -66,11 +66,16 @@ public partial class AcademicController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddProgram(AddProgramVm vm)
     {
+        // The name is judged after trimming, so spaces around a 150-character name do not count against the limit.
         string name = vm.Name?.Trim() ?? "";
+        ModelState.Remove(nameof(vm.Name));
         if (vm.Name != null && name.Length == 0)
             ModelState.AddModelError(nameof(vm.Name), "Enter the program name (spaces alone are not a name).");
+        else if (name.Length > 150)
+            ModelState.AddModelError(nameof(vm.Name), "Program name can be at most 150 characters.");
 
-        string? level = Clean(vm.DegreeLevel);
+        // The degree level must be exactly one of the listed values (a tampered "Bachelor " is refused, not trimmed).
+        string? level = string.IsNullOrWhiteSpace(vm.DegreeLevel) ? null : vm.DegreeLevel;
         if (level != null && !AddProgramVm.DegreeLevels.Contains(level))
             ModelState.AddModelError(nameof(vm.DegreeLevel), "Choose Bachelor, Master, PhD or Diploma, or leave the degree level empty.");
 
@@ -145,7 +150,8 @@ public partial class AcademicController : Controller
         if (vm.Title != null && title.Length == 0)
             ModelState.AddModelError(nameof(vm.Title), "Enter the course title (spaces alone are not a title).");
 
-        string? type = Clean(vm.CourseType);
+        // The type must be exactly Core or Elective (a tampered "Core " is refused, not trimmed).
+        string? type = string.IsNullOrWhiteSpace(vm.CourseType) ? null : vm.CourseType;
         if (type != null && !AddCourseVm.Types.Contains(type))
             ModelState.AddModelError(nameof(vm.CourseType), "Choose Core or Elective.");
 

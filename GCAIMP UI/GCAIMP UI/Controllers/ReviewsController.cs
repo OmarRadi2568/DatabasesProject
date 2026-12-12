@@ -66,7 +66,7 @@ public class ReviewsController : Controller
     public async Task<IActionResult> Decide(int id, int? programId)
     {
         var details = await _queries.LoadAsync(id);
-        if (details is null) return NotFoundRedirect(id, programId);
+        if (details is null || !await _queries.InReviewerFacultyAsync(id, await _queries.FacultyOfAsync(Me))) return NotFoundRedirect(id, programId);
         ViewBag.Details = details;
         ViewBag.ProgramId = programId;
         return View(new DecisionVm { ItemId = id });
@@ -76,7 +76,7 @@ public class ReviewsController : Controller
     public async Task<IActionResult> Decide(DecisionVm vm, int? programId)
     {
         var details = await _queries.LoadAsync(vm.ItemId);
-        if (details is null) return NotFoundRedirect(vm.ItemId, programId);
+        if (details is null || !await _queries.InReviewerFacultyAsync(vm.ItemId, await _queries.FacultyOfAsync(Me))) return NotFoundRedirect(vm.ItemId, programId);
 
         if (ModelState.IsValid)
         {
@@ -105,7 +105,7 @@ public class ReviewsController : Controller
 
     private IActionResult NotFoundRedirect(int id, int? programId)
     {
-        TempData["Error"] = $"Proposal {id} was not found. Choose a proposal from the pending list.";
+        TempData["Error"] = $"Proposal {id} was not found among your faculty's proposals. Choose a proposal from the pending list.";
         return RedirectToAction(nameof(Pending), new { programId });
     }
 }

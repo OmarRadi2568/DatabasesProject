@@ -162,7 +162,7 @@
                             <td>@(e.ArtifactType ?? "-")</td>
                             <td>@(e.Milestone ?? "-")</td>
                             <td>@C4Lists.D(e.UploadDate)</td>
-                            <td class="text-end"><a href="@e.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">@(e.IsFile ? "Open file" : "Open link")</a></td>
+                            <td class="text-end"><a href="@(e.IsFile ? Url.Action("Download", "EvidenceFiles", new { id = e.EvidenceId }) : e.Link)" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">@(e.IsFile ? "Open file" : "Open link")</a></td>
                         </tr>
                     }
                 </tbody>

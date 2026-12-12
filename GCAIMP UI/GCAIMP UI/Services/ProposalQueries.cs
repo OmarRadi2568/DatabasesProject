@@ -68,6 +68,19 @@ public class ProposalQueries
             ProposalStatus.Compute(r.Latest?.Decision, r.Latest?.DecisionLevel, r.Latest?.ApprovalId, r.RevisedForApprovalId))).ToList();
     }
 
+    /// <summary>Server-side own-faculty rule for reviewers (same test as ReviewModificationProposal):
+    /// the proposal's program belongs to the faculty, or it has no program and its course sits in one of the faculty's programs.</summary>
+    public Task<bool> InReviewerFacultyAsync(int proposalId, int facultyId) =>
+        _db.ModificationProposals.AnyAsync(p => p.ProposalId == proposalId &&
+            (_db.Programs.Any(pr => pr.ProgramId == p.ProgramId && pr.FacultyId == facultyId) ||
+             (p.ProgramId == null && _db.VersionCourses.Any(vc => vc.CourseCode == p.CourseCode &&
+                 _db.Programs.Any(pr => pr.ProgramId == vc.ProgramId && pr.FacultyId == facultyId)))));
+
+    /// <summary>Server-side own-faculty rule for deans (same test as DecideOnProposal): the proposer belongs to the dean's faculty.</summary>
+    public Task<bool> InDeanFacultyAsync(int proposalId, int deanId) =>
+        _db.ModificationProposals.AnyAsync(p => p.ProposalId == proposalId &&
+            _db.Faculties.Any(f => f.DeanId == deanId && f.FacultyId == p.Proposer.Member.FacultyId));
+
     /// <summary>Faculty of a member (every member has one).</summary>
     public Task<int> FacultyOfAsync(int memberId) =>
         _db.AcademicMembers.Where(m => m.MemberId == memberId).Select(m => m.FacultyId).FirstAsync();

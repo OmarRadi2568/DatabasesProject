@@ -29,6 +29,14 @@ public class ProcedureRunner
     private readonly string _connectionString;
     private readonly ILogger<ProcedureRunner> _log;
 
+    private const string GenericDbMessage = "a database error occurred (details are in the server log). Try again; if it keeps failing, contact the site administrator";
+
+    // Every CATCH block in procedures.sql returns 'Error: ' + ERROR_MESSAGE(), which can carry any SQL Server or trigger text.
+    // Only these deliberate business messages (the procedures' own validation) may start with "Error:" and be shown as they are.
+    private static readonly System.Text.RegularExpressions.Regex EngineError = new(
+        @"^Error:(?!\s*(total credit hours must be greater than zero\.|This person is already a Dean of a faculty|this faculty already has a program with this name\.|program name cannot be NULL or blank\.|faculty name cannot be NULL or blank\.|faculty ID cannot be NULL\.|faculty does not exist\.|Dean doesnt exist|a faculty with this name already exists\.)\s*$)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public ProcedureRunner(IConfiguration config, ILogger<ProcedureRunner> log)
     {
         _log = log;
@@ -79,13 +87,20 @@ public class ProcedureRunner
             }
 
             string? message = rows.Count > 0 && rows[0].TryGetValue("ConfirmationMessage", out var m) ? m?.ToString() : null;
+            if (message != null && EngineError.IsMatch(message))
+            {
+                // A procedure's CATCH block returned SQL Server's own text (table, constraint or column names): log it, show a generic reason.
+                _log.LogError("Database call {Command} returned an engine error: {Message}", text, message);
+                message = GenericDbMessage;
+                foreach (var row in rows) if (row.ContainsKey("ConfirmationMessage")) row["ConfirmationMessage"] = message;
+            }
             return new ProcResult { Rows = rows, Message = message };
         }
         catch (SqlException ex)
         {
             // Full details go to the server log only; users never see SQL Server's internal text.
             _log.LogError(ex, "Database call {Command} failed", text);
-            return new ProcResult { Message = "a database error occurred (details are in the server log). Try again; if it keeps failing, contact the site administrator" };
+            return new ProcResult { Message = GenericDbMessage };
         }
     }
 }

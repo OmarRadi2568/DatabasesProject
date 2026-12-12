@@ -1911,8 +1911,14 @@ BEGIN
         @AssessmentID
     );
 
+    DECLARE @NewInitiativeID INT = SCOPE_IDENTITY();
+
+    -- The submitter is the initiative's Lead member, as in the seeded initiatives.
+    INSERT INTO Initiative_Member (InitiativeID, MemberID, MemberRole)
+    VALUES (@NewInitiativeID, @SubmitterID, 'Lead');
+
     SELECT 'Innovation initiative registered successfully.' AS ConfirmationMessage,
-        SCOPE_IDENTITY() AS NewInitiativeID;
+        @NewInitiativeID AS NewInitiativeID;
     END TRY
 
     BEGIN CATCH
@@ -2267,10 +2273,16 @@ BEGIN
         SELECT 'The completion date is before the initiative was registered. Choose a later date.' AS ConfirmationMessage; RETURN;
     END
 
+    -- Race-safe: complete once; a parallel second request is refused.
     UPDATE Milestone
     SET CompletionDate = @CompletionDate,
         MilestoneStatus = 'Completed'
-    WHERE InitiativeID = @InitiativeID AND SeqNo = @SeqNo;
+    WHERE InitiativeID = @InitiativeID AND SeqNo = @SeqNo AND MilestoneStatus <> 'Completed';
+
+    IF @@ROWCOUNT = 0
+    BEGIN
+        SELECT 'This milestone is already completed.' AS ConfirmationMessage; RETURN;
+    END
 
     SELECT 'Milestone completed successfully.' AS ConfirmationMessage;
     END TRY
@@ -2470,9 +2482,15 @@ BEGIN
         SELECT 'The initiative faculty has no dean' AS ConfirmationMessage; RETURN;
     END
 
+    -- Race-safe: only move a Draft or Returned initiative; a decision that landed first is not overwritten.
     UPDATE Innovation_Initiative
     SET InitiativeStatus = 'Pending Approval'
-    WHERE InitiativeID = @InitiativeID;
+    WHERE InitiativeID = @InitiativeID AND InitiativeStatus IN ('Draft', 'Returned for Revision');
+
+    IF @@ROWCOUNT = 0
+    BEGIN
+        SELECT 'Only a Draft or Returned for Revision initiative can be sent for approval' AS ConfirmationMessage; RETURN;
+    END
 
     SELECT 'Initiative approval requested successfully.' AS ConfirmationMessage;
     END TRY
@@ -2827,9 +2845,16 @@ BEGIN
         RETURN;
     END
 
+    -- One atomic UPDATE: only a Pending mapping can be decided, so two reviewers deciding at the same instant cannot both succeed.
     UPDATE Outcome_Mapping
     SET MappingStatus = @MappingStatus
-    WHERE MappingID = @MappingID;
+    WHERE MappingID = @MappingID AND MappingStatus = 'Pending';
+
+    IF @@ROWCOUNT = 0
+    BEGIN
+        SELECT 'Mapping was already decided, and decisions are final. Nothing was changed.' AS ConfirmationMessage;
+        RETURN;
+    END
 
     SELECT 'Outcome mapping status updated successfully.' AS ConfirmationMessage;
     END TRY
@@ -3022,6 +3047,15 @@ BEGIN
     DECLARE @NotifyResult VARCHAR(1000);
 
     BEGIN TRAN;
+
+    -- Concurrency: lock the proposal, then make sure nobody decided on it since the checks above (double-click, two reviewers).
+    SELECT @RevisedFor = RevisedForApprovalID FROM Modification_Proposal WITH (UPDLOCK, HOLDLOCK) WHERE ProposalID = @ProposalID;
+    IF ISNULL((SELECT MAX(ApprovalID) FROM Approval_Record WHERE ProposalID = @ProposalID), 0) <> ISNULL(@LatestID, 0)
+    BEGIN
+        ROLLBACK;
+        SELECT 'The proposal was decided a moment ago (possibly by another reviewer or a second click), so your decision was not recorded. Nothing was changed. Open the pending list to see its current state.' AS ConfirmationMessage;
+        RETURN;
+    END
 
     INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, ProposalID)
     VALUES (@Decision, 'Reviewer', @Comments, @ReviewerID, @ProposalID);
@@ -3462,6 +3496,21 @@ BEGIN
 
     BEGIN TRAN;
 
+    -- Concurrency: lock the proposal, then re-check that it still awaits a dean decision (double-click, parallel submits).
+    SELECT @ProposerID = ProposerID FROM Modification_Proposal WITH (UPDLOCK, HOLDLOCK) WHERE ProposalID = @ProposalID;
+    IF NOT EXISTS (SELECT * FROM Approval_Record ar
+                   WHERE ar.ProposalID = @ProposalID
+                     AND ar.DecisionLevel = 'Reviewer'
+                     AND ar.Decision = 'Approved'
+                     AND ar.ApprovalID = (SELECT MAX(ar2.ApprovalID)
+                                          FROM Approval_Record ar2
+                                          WHERE ar2.ProposalID = @ProposalID))
+    BEGIN
+        ROLLBACK;
+        SELECT 'The proposal has already been decided (a moment ago, possibly by a second click), so your decision was not recorded. Nothing was changed. Choose an item from Awaiting my decision.' AS ConfirmationMessage;
+        RETURN;
+    END
+
     INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, ProposalID)
     VALUES (@Decision, 'Dean', @Comments, @DeanID, @ProposalID);
 
@@ -3555,12 +3604,20 @@ BEGIN
 
     BEGIN TRAN;
 
-    INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, InitiativeID)
-    VALUES (@Decision, 'Dean', @Comments, @DeanID, @InitiativeID);
-
+    -- Concurrency: change the status first, and only if the initiative is still Pending Approval (double-click, parallel submits).
     UPDATE Innovation_Initiative
     SET InitiativeStatus = @Decision
-    WHERE InitiativeID = @InitiativeID;
+    WHERE InitiativeID = @InitiativeID AND InitiativeStatus = 'Pending Approval';
+
+    IF @@ROWCOUNT = 0
+    BEGIN
+        ROLLBACK;
+        SELECT 'The initiative was decided a moment ago (possibly by a second click), so your decision was not recorded. Nothing was changed. Open Faculty initiatives to see its status.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, InitiativeID)
+    VALUES (@Decision, 'Dean', @Comments, @DeanID, @InitiativeID);
 
     -- Milestone 3 (Component 5): notify the submitter in the same transaction.
     EXEC NotifyApprovalDecision @MemberID = @SubmitterID, @ItemType = 'Initiative', @ItemID = @InitiativeID,
@@ -3645,12 +3702,20 @@ BEGIN
 
     BEGIN TRAN;
 
-    INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, InitiativeID)
-    VALUES ('Escalated', 'Dean', @Comments, @DeanID, @InitiativeID);
-
+    -- Concurrency: change the status first, and only if the initiative is still Pending Approval (double-click, parallel submits).
     UPDATE Innovation_Initiative
     SET InitiativeStatus = 'Escalated'
-    WHERE InitiativeID = @InitiativeID;
+    WHERE InitiativeID = @InitiativeID AND InitiativeStatus = 'Pending Approval';
+
+    IF @@ROWCOUNT = 0
+    BEGIN
+        ROLLBACK;
+        SELECT 'The initiative was decided a moment ago (possibly by a second click), so it was not escalated. Nothing was changed. Open Faculty initiatives to see its status.' AS ConfirmationMessage;
+        RETURN;
+    END
+
+    INSERT INTO Approval_Record (Decision, DecisionLevel, Comments, DeciderID, InitiativeID)
+    VALUES ('Escalated', 'Dean', @Comments, @DeanID, @InitiativeID);
 
     -- Milestone 3 (Component 5): notify the submitter in the same transaction.
     EXEC NotifyApprovalDecision @MemberID = @SubmitterID, @ItemType = 'Initiative', @ItemID = @InitiativeID,
@@ -4376,6 +4441,30 @@ BEGIN
 
     BEGIN TRAN;
 
+    -- Concurrency: lock the item and re-check that it still awaits a university decision (double-click, parallel submits).
+    IF @ItemType = 'Proposal'
+    BEGIN
+        SELECT 1 FROM Modification_Proposal WITH (UPDLOCK, HOLDLOCK) WHERE ProposalID = @ItemID;
+        IF NOT EXISTS(SELECT 1 FROM Approval_Record
+                      WHERE ApprovalID = (SELECT MAX(ApprovalID) FROM Approval_Record WHERE ProposalID = @ItemID)
+                        AND DecisionLevel = 'Dean' AND Decision = 'Escalated')
+        BEGIN
+            ROLLBACK;
+            SELECT 'The proposal was decided a moment ago (possibly by a second click), so your decision was not recorded. Nothing was changed.' AS ConfirmationMessage; RETURN;
+        END
+    END
+    ELSE
+    BEGIN
+        UPDATE Innovation_Initiative
+        SET InitiativeStatus = @Decision
+        WHERE InitiativeID = @ItemID AND InitiativeStatus = 'Escalated';
+        IF @@ROWCOUNT = 0
+        BEGIN
+            ROLLBACK;
+            SELECT 'The initiative was decided a moment ago (possibly by a second click), so your decision was not recorded. Nothing was changed.' AS ConfirmationMessage; RETURN;
+        END
+    END
+
     IF @ItemType = 'Proposal'
     BEGIN
         INSERT INTO Approval_Record (
@@ -4747,6 +4836,10 @@ BEGIN
     BEGIN
         INSERT INTO @Recipients (MemberID) SELECT MemberID FROM Curriculum_Reviewer;
     END
+
+    -- Only Active members are notified; suspended and deactivated accounts are skipped.
+    DELETE FROM @Recipients
+    WHERE MemberID NOT IN (SELECT MemberID FROM Academic_Member WHERE AccountStatus = 'Active');
 
     DECLARE @RecipientCount INT = (SELECT COUNT(*) FROM @Recipients);
 

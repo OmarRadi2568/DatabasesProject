@@ -1,4 +1,4 @@
-﻿// Small page behaviours shared by the site.
+// Small page behaviours shared by the site.
 
 // A profile picture whose file is missing is replaced by the member's initials (same round shape).
 (function () {
@@ -146,4 +146,10 @@ document.querySelectorAll('form[data-switch]').forEach(function (form) {
     }
     form.querySelectorAll('input[name="' + name + '"]').forEach(function (r) { r.addEventListener('change', update); });
     update();
+});
+
+// Selects marked data-autosubmit send their form when changed (replaces inline onchange, which the CSP blocks).
+document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.hasAttribute && t.hasAttribute("data-autosubmit") && t.form) t.form.submit();
 });

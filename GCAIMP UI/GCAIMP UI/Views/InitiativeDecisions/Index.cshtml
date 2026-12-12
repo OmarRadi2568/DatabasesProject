@@ -10,7 +10,7 @@
     <p class="text-muted mb-0 me-auto">@(faculty is null ? "You are not the dean of any faculty yet, so there are no initiatives to show." : $"Innovation initiatives of {faculty}. Initiatives Pending Approval wait for your decision.")</p>
     <div>
         <label for="status" class="form-label small mb-1">Status</label>
-        <select id="status" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="status" name="status" class="form-select form-select-sm" data-autosubmit>
             @foreach (var s in InitiativeDecisionsController.Statuses.Prepend("All"))
             {
                 <option value="@s" selected="@(s == status)">@s</option>

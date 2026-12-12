@@ -93,14 +93,25 @@ public class InitiativeTypeVm : IValidatableObject
             yield return new ValidationResult("Choose one of the listed types: AI tool integration, Methodology change or Assessment redesign.", new[] { nameof(InitiativeType) });
             yield break;
         }
-        if (InitiativeType == C4Lists.AiType && string.IsNullOrWhiteSpace(IntegrationObjective))
-            yield return new ValidationResult("Enter the integration objective: what the AI tool should achieve.", new[] { nameof(IntegrationObjective) });
+        if (InitiativeType == C4Lists.AiType)
+        {
+            if (string.IsNullOrWhiteSpace(IntegrationObjective))
+                yield return new ValidationResult("Enter the integration objective: what the AI tool should achieve.", new[] { nameof(IntegrationObjective) });
+            if (string.IsNullOrWhiteSpace(ToolCategory))
+                yield return new ValidationResult("Enter the tool category, for example Generative AI or Tutoring.", new[] { nameof(ToolCategory) });
+            if (string.IsNullOrWhiteSpace(DataPrivacyNotes))
+                yield return new ValidationResult("Enter the data privacy notes: what student data the tool sees.", new[] { nameof(DataPrivacyNotes) });
+            if (string.IsNullOrWhiteSpace(AcademicIntegrityNotes))
+                yield return new ValidationResult("Enter the academic integrity notes: how misuse will be prevented.", new[] { nameof(AcademicIntegrityNotes) });
+        }
         if (InitiativeType == C4Lists.MethodType)
         {
             if (string.IsNullOrWhiteSpace(PedagogicalApproach))
                 yield return new ValidationResult("Enter the pedagogical approach.", new[] { nameof(PedagogicalApproach) });
             if (string.IsNullOrWhiteSpace(DeliveryChange))
                 yield return new ValidationResult("Describe how the delivery changes.", new[] { nameof(DeliveryChange) });
+            if (string.IsNullOrWhiteSpace(ReferenceFramework))
+                yield return new ValidationResult("Enter the reference framework, for example Bloom's taxonomy.", new[] { nameof(ReferenceFramework) });
         }
         if (InitiativeType == C4Lists.RedesignType)
         {
@@ -108,6 +119,8 @@ public class InitiativeTypeVm : IValidatableObject
                 yield return new ValidationResult("Enter the assessment type affected.", new[] { nameof(AssessmentTypeAffected) });
             if (string.IsNullOrWhiteSpace(RubricWeightingChanges))
                 yield return new ValidationResult("Describe the rubric or weighting changes.", new[] { nameof(RubricWeightingChanges) });
+            if (string.IsNullOrWhiteSpace(FairnessSafeguards))
+                yield return new ValidationResult("Describe the fairness safeguards: how students are treated equally.", new[] { nameof(FairnessSafeguards) });
         }
     }
 }
@@ -206,7 +219,7 @@ public class UploadEvidenceVm : IValidatableObject
     }
 }
 
-public record MyInitiativeRow(int InitiativeId, string Title, string MyRole, string Status, DateOnly? Deadline)
+public record MyInitiativeRow(int InitiativeId, string Title, string MyRole, string Status, DateOnly? Deadline, decimal Completion = 0m)
 {
     public bool IsSubmitter => MyRole == "Submitter";
 }
@@ -392,4 +405,5 @@ public class MyTrainingsVm
     public List<MyTrainingRow> Upcoming { get; set; } = new();
     public List<MyTrainingRow> Attended { get; set; } = new();
     public List<PendingTrainingRow> Pending { get; set; } = new();
+    public Dictionary<string, int> PendingToolIds { get; set; } = new();
 }

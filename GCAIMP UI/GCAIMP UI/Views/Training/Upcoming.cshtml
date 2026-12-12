@@ -10,7 +10,7 @@
 <form method="get" asp-action="Upcoming" class="d-flex flex-wrap align-items-end gap-2 mb-3">
     <div style="min-width: 320px">
         <label for="toolId" class="form-label small mb-1">Tool</label>
-        <select id="toolId" name="toolId" asp-items="tools" class="form-select" onchange="this.form.submit()">
+        <select id="toolId" name="toolId" asp-items="tools" class="form-select" data-autosubmit>
             <option value="">Choose a tool</option>
         </select>
     </div>
@@ -48,6 +48,13 @@
                                 @if (s.Registered)
                                 {
                                     <span class="pill pill-ok">Registered</span>
+                                    @if (s.SessionDate > DateOnly.FromDateTime(DateTime.Today))
+                                    {
+                                        <form asp-action="Cancel" method="post" class="d-inline" data-confirm="Cancel your registration for @s.Title?">
+                                            <input type="hidden" name="id" value="@s.SessionId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel registration</button>
+                                        </form>
+                                    }
                                 }
                                 else if (s.RemainingSeats <= 0)
                                 {

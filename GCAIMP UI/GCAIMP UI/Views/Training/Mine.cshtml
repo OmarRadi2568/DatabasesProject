@@ -82,7 +82,7 @@
                 {
                     <li>
                         <span class="dot" aria-hidden="true" style="background: var(--gold)"></span>
-                        <div><b>@p.Tool</b> for @p.Initiative<div class="meta">@(p.Requirement ?? "")@(p.RequiredBy is null ? "" : " · by " + C4Lists.D(p.RequiredBy))</div></div>
+                        <div><b>@if (Model.PendingToolIds.TryGetValue(p.Tool, out var toolId)) { <a asp-action="Upcoming" asp-route-toolId="@toolId">@p.Tool</a> } else { @p.Tool }</b> for @p.Initiative<div class="meta">@(p.Requirement ?? "")@(p.RequiredBy is null ? "" : " · by " + C4Lists.D(p.RequiredBy))</div></div>
                     </li>
                 }
             </ul>

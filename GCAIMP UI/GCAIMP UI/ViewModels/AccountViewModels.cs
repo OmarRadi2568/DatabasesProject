@@ -114,16 +114,18 @@ public class AssignInstructorVm
     public int MemberId { get; set; }
     public string MemberName { get; set; } = "";
 
+    [Required(ErrorMessage = "Enter the research area, for example Machine Learning.")]
     [StringLength(150, ErrorMessage = "Research area can be at most 150 characters.")]
     [Display(Name = "Research area")]
     public string? ResearchArea { get; set; }
 
+    [Required(ErrorMessage = "Enter the office location, for example B2.14.")]
     [StringLength(50, ErrorMessage = "Office location can be at most 50 characters.")]
     [Display(Name = "Office location")]
     public string? OfficeLocation { get; set; }
 
     [Required(ErrorMessage = "Enter the teaching load (0 or more).")]
-    [Range(0, 1000, ErrorMessage = "Teaching load must be 0 or more.")]
+    [Range(0, int.MaxValue, ErrorMessage = "Teaching load must be a whole number of 0 or more.")]
     [Display(Name = "Teaching load")]
     public int? TeachingLoad { get; set; }
 }

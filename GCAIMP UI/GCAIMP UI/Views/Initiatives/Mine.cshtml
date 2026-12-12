@@ -16,7 +16,7 @@
     {
         <div class="table-responsive">
             <table class="table align-middle">
-                <thead><tr><th>#</th><th>Title</th><th>My role</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th>Title</th><th>My role</th><th>Deadline</th><th>Status</th><th>Progress</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var i in Model)
                     {
@@ -26,6 +26,7 @@
                             <td>@(i.IsSubmitter ? "Submitter" : i.MyRole + " (view only)")</td>
                             <td>@C4Lists.D(i.Deadline)</td>
                             <td><span class="@C4Lists.InitiativePill(i.Status)">@i.Status</span></td>
+                            <td>@i.Completion.ToString("0.##")%</td>
                             <td class="text-end"><a asp-action="Details" asp-route-id="@i.InitiativeId" class="btn btn-sm @(i.IsSubmitter ? "btn-primary" : "btn-outline-secondary")">@(i.IsSubmitter ? "Open" : "View")</a></td>
                         </tr>
                     }

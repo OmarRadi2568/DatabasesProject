@@ -42,7 +42,12 @@ public class ApprovalsController : Controller
     public async Task<IActionResult> Decide(int id)
     {
         var details = await _queries.LoadAsync(id);
-        if (details is null) return NotFoundRedirect(id);
+        if (details is null || !await _queries.InDeanFacultyAsync(id, Me)) return NotFoundRedirect(id);
+        if (details.Status != "Awaiting Dean")
+        {
+            TempData["Error"] = $"Proposal #{id} is no longer awaiting your decision (current status: {details.Status}). Choose another item from this list.";
+            return RedirectToAction(nameof(Pending));
+        }
         ViewBag.Details = details;
         return View(new DecisionVm { ItemId = id });
     }
@@ -51,7 +56,7 @@ public class ApprovalsController : Controller
     public async Task<IActionResult> Decide(DecisionVm vm)
     {
         var details = await _queries.LoadAsync(vm.ItemId);
-        if (details is null) return NotFoundRedirect(vm.ItemId);
+        if (details is null || !await _queries.InDeanFacultyAsync(vm.ItemId, Me)) return NotFoundRedirect(vm.ItemId);
 
         if (ModelState.IsValid)
         {
@@ -124,7 +129,7 @@ public class ApprovalsController : Controller
 
     private IActionResult NotFoundRedirect(int id)
     {
-        TempData["Error"] = $"Proposal {id} was not found. Choose an item from Awaiting my decision.";
+        TempData["Error"] = $"Proposal {id} was not found among your faculty's proposals. Choose an item from Awaiting my decision.";
         return RedirectToAction(nameof(Pending));
     }
 }
